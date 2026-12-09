@@ -3,7 +3,7 @@ import {
   Map, 
   Layers, 
   PieChart, 
-  Briefcase, 
+  ShieldCheck, 
   Bot, 
   Sparkles 
 } from 'lucide-react';
@@ -95,7 +95,7 @@ export const MobileNavBarComponent: React.FC<MobileNavBarProps> = ({
           )}
         </button>
 
-        {/* Tab 4: Radar Invest */}
+        {/* Tab 4: Audit Tapak */}
         <button
           type="button"
           onClick={() => handleTabClick('invest')}
@@ -106,9 +106,9 @@ export const MobileNavBarComponent: React.FC<MobileNavBarProps> = ({
           }`}
         >
           <div className={`p-1 rounded-full transition-transform ${activeTab === 'invest' ? 'scale-110 bg-emerald-50 text-emerald-600' : ''}`}>
-            <Briefcase className="w-5 h-5" />
+            <ShieldCheck className="w-5 h-5" />
           </div>
-          <span className="text-[10px] tracking-tight mt-0.5">Invest</span>
+          <span className="text-[10px] tracking-tight mt-0.5">Audit Tapak</span>
           {activeTab === 'invest' && (
             <span className="absolute top-1 w-1.5 h-1.5 rounded-full bg-emerald-600 shadow-xs" />
           )}

@@ -1,0 +1,17 @@
+# Exclude raw GIS source datasets, local server, slides, and build caches from Vercel uploads
+node_modules
+dist
+.git
+.vercel
+data
+scripts
+server.ts
+EWS.pptx
+*.zip
+*.rar
+*.docx
+*.gdb
+*.gdbtable
+PRD_Radar_Bencana.md
+DOKUMENTASI_APLIKASI.md
+implementation_plan.md

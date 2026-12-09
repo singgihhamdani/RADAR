@@ -5,9 +5,13 @@ coverage/
 .DS_Store
 *.log
 *.zip
+*.rar
+*.gdb/
+*.gdbtable
 .env*
 !.env.example
 
 .vercel
-*.rar
 data/BANGUNAN/
+data/03 PETA RENCANA/
+data/databaru/ciptabintar/

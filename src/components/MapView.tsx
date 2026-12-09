@@ -44,7 +44,7 @@ export const MapView: React.FC<MapViewProps> = ({
   const mapRef = useRef<L.Map | null>(null);
   const geoJsonLayerRef = useRef<L.GeoJSON | null>(null);
 
-  const [mouseCoords, setMouseCoords] = useState<{ lat: number; lng: number }>({ lat: -6.814820, lng: 107.608514 });
+  const [mouseCoords, setMouseCoords] = useState<{ lat: number; lng: number }>({ lat: -7.397000, lng: 109.697000 });
   const [isLegendExpanded, setIsLegendExpanded] = useState(true);
   const [is3DActive, setIs3DActive] = useState(false);
   const [showGrid, setShowGrid] = useState(true);
@@ -61,11 +61,35 @@ export const MapView: React.FC<MapViewProps> = ({
       attributionControl: false
     });
 
-    // Light Tile Layer (CartoDB Positron style)
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-      maxZoom: 19,
-      subdomains: 'abcd',
-    }).addTo(map);
+    // Light Tile Layer (Key-free Esri Light Gray Canvas with OSM fallback)
+    const baseLayer = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+      {
+        maxNativeZoom: 16,
+        maxZoom: 19,
+      }
+    );
+    const refLayer = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+      {
+        maxNativeZoom: 16,
+        maxZoom: 19,
+        pane: 'overlayPane',
+      }
+    );
+    let fallbackTriggered = false;
+    baseLayer.on('tileerror', () => {
+      if (fallbackTriggered) return;
+      fallbackTriggered = true;
+      if (map.hasLayer(baseLayer)) map.removeLayer(baseLayer);
+      if (map.hasLayer(refLayer)) map.removeLayer(refLayer);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        subdomains: ['a', 'b', 'c'],
+      }).addTo(map);
+    });
+    baseLayer.addTo(map);
+    refLayer.addTo(map);
 
     // Zoom control on right bottom
     L.control.zoom({ position: 'bottomright' }).addTo(map);

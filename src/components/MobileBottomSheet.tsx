@@ -16,12 +16,32 @@ import {
   CheckCircle2, 
   AlertCircle,
   X,
-  Maximize2
+  Maximize2,
+  CloudRain,
+  Navigation,
+  ShieldCheck
 } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
-import { AdminFeature, ZonalStatistics, AIRiskAssessment, HazardType, FacilitySubType, RadarInvestResult } from '../types';
+import {
+  AdminFeature,
+  ZonalStatistics,
+  AIRiskAssessment,
+  HazardType,
+  FacilitySubType,
+  RadarInvestResult,
+  WeatherAlertStatus,
+  NearestFacilityInfo,
+} from '../types';
 import { HAZARD_LAYERS } from '../data/hazardLayers';
 import { MOCK_FACILITIES } from '../data/mockFacilities';
+import { DISASTER_INCIDENTS } from '../data/mockDisasterIncidents';
+import { VILLAGE_BUILDING_STATS } from '../data/villageBuildingStatsData';
+import {
+  filterFacilitiesByDistrict,
+  findDistrictBuildingStat,
+  getRegionRecoverySummary,
+  normalizeRegionName,
+} from '../utils/spatialHelpers';
 
 export type BottomSheetSnap = 'peek' | 'half' | 'full';
 
@@ -37,7 +57,10 @@ interface MobileBottomSheetProps {
   onRequestAiAnalysis: () => void;
   onExportData: () => void;
   radarInvestResult?: RadarInvestResult | null;
+  weatherAlert?: WeatherAlertStatus | null;
+  nearestFacilities?: NearestFacilityInfo[];
   onOpenChatModal: () => void;
+  onOpenRecoveryIncidents?: (statusFilter?: string, districtName?: string) => void;
 }
 
 // In-memory cache for building stats summary
@@ -55,7 +78,10 @@ export const MobileBottomSheetComponent: React.FC<MobileBottomSheetProps> = ({
   onRequestAiAnalysis,
   onExportData,
   radarInvestResult,
+  weatherAlert = null,
+  nearestFacilities = [],
   onOpenChatModal,
+  onOpenRecoveryIncidents,
 }) => {
   const [activeTab, setActiveTab] = useState<'stats' | 'invest' | 'ai'>('stats');
   const [buildingSummary, setBuildingSummary] = useState<any>(cachedBuildingSummary);
@@ -117,17 +143,23 @@ export const MobileBottomSheetComponent: React.FC<MobileBottomSheetProps> = ({
     ? selectedDistrict.properties.name
     : 'Banjarnegara';
 
-  const currentDistrictName = selectedDistrict?.properties?.name?.replace(/^(kecamatan|desa|kabupaten)\s+/i, '') || '';
-  const currentDistrictBuildingStats = buildingSummary?.districtStats?.[currentDistrictName] || null;
+  const currentDistrictName = selectedDistrict?.properties?.name || '';
+  const currentDistrictBuildingStats = findDistrictBuildingStat(
+    buildingSummary?.districtStats,
+    currentDistrictName
+  );
+  const recoverySummary = useMemo(() => {
+    return getRegionRecoverySummary(DISASTER_INCIDENTS, selectedDistrict);
+  }, [selectedDistrict]);
+  const currentVillageBuildingStats = useMemo(() => {
+    if (!selectedVillage) return null;
+    const cleanVillage = normalizeRegionName(selectedVillage);
+    return Object.values(VILLAGE_BUILDING_STATS).find((v) => normalizeRegionName(v.desa) === cleanVillage) || null;
+  }, [selectedVillage]);
 
-  // Filter facilities with memoization
+  // Filter facilities with memoization (subdistrictName-aware)
   const districtFacilities = useMemo(() => {
-    if (!selectedDistrict) return MOCK_FACILITIES;
-    const selectedName = selectedDistrict.properties.name.toLowerCase().replace(/^(kabupaten|kota)\s+/, '');
-    return MOCK_FACILITIES.filter((fac) => {
-      const facName = fac.districtName.toLowerCase().replace(/^(kabupaten|kota)\s+/, '');
-      return facName.includes(selectedName) || selectedName.includes(facName);
-    });
+    return filterFacilitiesByDistrict(MOCK_FACILITIES, selectedDistrict);
   }, [selectedDistrict]);
 
   const kritisFacilities = useMemo(() => districtFacilities.filter((f) => f.category === 'kritis'), [districtFacilities]);
@@ -264,7 +296,7 @@ export const MobileBottomSheetComponent: React.FC<MobileBottomSheetProps> = ({
             }`}
           >
             <Briefcase className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Radar Invest</span>
+            <span>Audit Tapak</span>
             {radarInvestResult && (
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
             )}
@@ -346,6 +378,63 @@ export const MobileBottomSheetComponent: React.FC<MobileBottomSheetProps> = ({
                 </div>
               )}
 
+              {/* Monitor Cuaca & 3 Shelter Terdekat */}
+              {weatherAlert && (
+                <div className="bg-white border border-slate-200 rounded-xl p-3 shadow-xs space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                      <CloudRain className="w-3.5 h-3.5 text-sky-600" />
+                      <span>Cuaca &amp; Siaga Preventif</span>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold border ${
+                      weatherAlert.level === 'Siaga Preventif'
+                        ? 'bg-rose-100 text-rose-800 border-rose-300'
+                        : weatherAlert.level === 'Waspada'
+                        ? 'bg-amber-100 text-amber-800 border-amber-300'
+                        : 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                    }`}>
+                      {weatherAlert.level}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5 text-[10px] font-mono text-center">
+                    <div className="bg-slate-50 border border-slate-200 rounded p-1.5">
+                      <span className="text-slate-500 block text-[9px]">Suhu</span>
+                      <strong className="text-slate-800">{weatherAlert.currentTempC}°C</strong>
+                    </div>
+                    <div className="bg-sky-50 border border-sky-200 rounded p-1.5">
+                      <span className="text-sky-700 block text-[9px]">Hujan 24j</span>
+                      <strong className="text-sky-900">{weatherAlert.rain24hMm} mm</strong>
+                    </div>
+                    <div className="bg-amber-50 border border-amber-200 rounded p-1.5">
+                      <span className="text-amber-700 block text-[9px]">Puncak</span>
+                      <strong className="text-amber-900">{weatherAlert.maxHourlyRainMm} mm/j</strong>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {nearestFacilities.length > 0 && (
+                <div className="bg-white border border-slate-200 rounded-xl p-3 shadow-xs space-y-2">
+                  <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <Navigation className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>3 Shelter &amp; Posko Terdekat</span>
+                  </div>
+                  <div className="space-y-1.5">
+                    {nearestFacilities.map((item) => (
+                      <div key={item.facility.id} className="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200 text-[11px]">
+                        <div className="min-w-0">
+                          <div className="font-bold text-slate-800 truncate">{item.facility.name}</div>
+                          <div className="text-[9px] text-slate-500 font-mono">{item.facility.subType}</div>
+                        </div>
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 font-mono font-bold text-[10px] shrink-0">
+                          {item.distanceKm} km
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Open Buildings & Facilities Impact */}
               <div className="bg-white border border-slate-200 rounded-xl p-3 shadow-xs space-y-2">
                 <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
@@ -355,15 +444,27 @@ export const MobileBottomSheetComponent: React.FC<MobileBottomSheetProps> = ({
 
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div className="p-2 bg-slate-50 border border-slate-200 rounded-lg">
-                    <div className="text-[10px] text-slate-500">Estimasi Bangunan</div>
+                    <div className="text-[10px] text-slate-500">Tapak Bangunan</div>
                     <div className="font-mono font-bold text-slate-800">
-                      {currentDistrictBuildingStats?.totalBuildings?.toLocaleString() || stats?.affectedBuildings?.toLocaleString() || '12,450'} unit
+                      {(
+                        currentVillageBuildingStats?.totalBuildings ??
+                        currentDistrictBuildingStats?.totalBuildings ??
+                        stats?.totalBuildings ??
+                        buildingSummary?.totalBuildings ??
+                        465806
+                      ).toLocaleString()} unit
                     </div>
                   </div>
                   <div className="p-2 bg-rose-50 border border-rose-200 rounded-lg">
                     <div className="text-[10px] text-rose-700">Zona Bahaya Tinggi</div>
                     <div className="font-mono font-bold text-rose-900">
-                      {currentDistrictBuildingStats?.hazardHighCount?.toLocaleString() || stats?.highRiskBuildings?.toLocaleString() || '2,840'} unit
+                      {(
+                        currentVillageBuildingStats?.highRiskBuildings ??
+                        currentDistrictBuildingStats?.highRisk ??
+                        stats?.buildingsTinggi ??
+                        buildingSummary?.overallRiskBreakdown?.highRiskBuildings ??
+                        344747
+                      ).toLocaleString()} unit
                     </div>
                   </div>
                 </div>
@@ -372,6 +473,47 @@ export const MobileBottomSheetComponent: React.FC<MobileBottomSheetProps> = ({
                   <span className="text-slate-500">Fasilitas Kritis Terpapar:</span>
                   <span className="font-bold text-slate-800">{kritisFacilities.length} Lokasi</span>
                 </div>
+              </div>
+
+              {/* Status Pemulihan & Rehabilitasi Mobile */}
+              <div className="bg-white border border-slate-200 rounded-xl p-3 shadow-xs space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-teal-600" />
+                    <span>Pemulihan &amp; Rehabilitasi</span>
+                  </span>
+                  <span className="text-[10px] font-mono font-bold text-teal-800 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-full">
+                    {recoverySummary.recoveryProgressPct}% Pulih
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5 text-center font-mono text-[10px]">
+                  <div className="bg-rose-50 border border-rose-200 rounded p-1.5">
+                    <span className="text-rose-700 block text-[9px]">Butuh Aksi</span>
+                    <strong className="text-rose-900">{recoverySummary.activeRecoveryCount}</strong>
+                  </div>
+                  <div className="bg-amber-50 border border-amber-200 rounded p-1.5">
+                    <span className="text-amber-700 block text-[9px]">Rumah Rusak</span>
+                    <strong className="text-amber-900">{recoverySummary.totalDamagedHouses.toLocaleString('id-ID')}</strong>
+                  </div>
+                  <div className="bg-emerald-50 border border-emerald-200 rounded p-1.5">
+                    <span className="text-emerald-700 block text-[9px]">Tertangani</span>
+                    <strong className="text-emerald-900">{recoverySummary.handledCount}</strong>
+                  </div>
+                </div>
+                {onOpenRecoveryIncidents && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenRecoveryIncidents(
+                        recoverySummary.activeRecoveryCount > 0 ? 'Aktif / Penanganan' : 'all',
+                        selectedDistrict?.properties?.name
+                      )
+                    }
+                    className="w-full py-1.5 bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 rounded-lg text-[11px] font-bold font-mono cursor-pointer"
+                  >
+                    Lihat Data Pemulihan →
+                  </button>
+                )}
               </div>
 
               {/* Export & Share Buttons */}
@@ -403,48 +545,77 @@ export const MobileBottomSheetComponent: React.FC<MobileBottomSheetProps> = ({
             <div className="space-y-3">
               {radarInvestResult ? (
                 <div className="bg-white border border-emerald-200 rounded-xl p-3.5 space-y-3 shadow-xs">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="p-1.5 rounded-lg bg-emerald-100 text-emerald-800">
-                        <Briefcase className="w-4 h-4" />
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className="p-1.5 rounded-lg bg-emerald-100 text-emerald-800 shrink-0">
+                        <ShieldCheck className="w-4 h-4" />
                       </div>
-                      <div>
-                        <div className="text-xs font-bold text-slate-800">{radarInvestResult.input.projectName}</div>
-                        <div className="text-[10px] text-slate-500 font-mono">{radarInvestResult.input.sector}</div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-800 truncate">{radarInvestResult.projectName}</div>
+                        <div className="text-[10px] text-slate-500 font-mono truncate">{radarInvestResult.sector}</div>
                       </div>
                     </div>
-                    <span className={`text-xs font-black px-2.5 py-1 rounded-full font-mono ${
-                      radarInvestResult.feasibilityScore >= 75
+                    <span className={`text-xs font-black px-2.5 py-1 rounded-full font-mono shrink-0 ${
+                      radarInvestResult.safetyScore > 70
                         ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                        : radarInvestResult.feasibilityScore >= 50
+                        : radarInvestResult.safetyScore > 45
                         ? 'bg-amber-100 text-amber-800 border border-amber-300'
                         : 'bg-rose-100 text-rose-800 border border-rose-300'
                     }`}>
-                      Skor: {radarInvestResult.feasibilityScore}/100
+                      Skor: {radarInvestResult.safetyScore}/100
                     </span>
                   </div>
 
                   <div className="p-2.5 bg-slate-50 rounded-lg text-xs space-y-1.5">
-                    <div className="flex justify-between font-mono">
-                      <span className="text-slate-500">Status Kelayakan:</span>
-                      <strong className="text-slate-800">{radarInvestResult.feasibilityLabel}</strong>
+                    <div className="flex justify-between gap-2 font-mono">
+                      <span className="text-slate-500">Status Tapak:</span>
+                      <strong className="text-slate-800 text-right">{radarInvestResult.feasibilityStatus}</strong>
                     </div>
-                    <div className="flex justify-between font-mono">
+                    <div className="flex justify-between gap-2 font-mono">
+                      <span className="text-slate-500">Lokasi:</span>
+                      <span className="text-slate-700 text-right">{radarInvestResult.villageName}, {radarInvestResult.districtName}</span>
+                    </div>
+                    <div className="flex justify-between gap-2 font-mono">
                       <span className="text-slate-500">Koordinat Titik:</span>
-                      <span className="text-slate-700">{radarInvestResult.input.lat}, {radarInvestResult.input.lng}</span>
+                      <span className="text-slate-700">{radarInvestResult.lat}, {radarInvestResult.lng}</span>
                     </div>
-                    <div className="flex justify-between font-mono">
-                      <span className="text-slate-500">Estimasi CAPEX Mitigasi:</span>
-                      <strong className="text-emerald-700">Rp {radarInvestResult.capexMitigationEstMillion.toLocaleString()} Juta</strong>
+                    <div className="flex justify-between gap-2 font-mono">
+                      <span className="text-slate-500">Zona Aman / Rawan:</span>
+                      <strong className="text-emerald-700">
+                        {radarInvestResult.areaBreakdown.buildableAreaHa} Ha / {radarInvestResult.areaBreakdown.protectedAreaHa} Ha
+                      </strong>
                     </div>
                   </div>
+
+                  {radarInvestResult.nearestFacilities && radarInvestResult.nearestFacilities.length > 0 && (
+                    <div className="space-y-1.5 pt-1 border-t border-slate-100">
+                      <div className="text-[10px] font-bold text-emerald-800 font-mono uppercase">3 Shelter / Posko Terdekat</div>
+                      {radarInvestResult.nearestFacilities.map((item) => (
+                        <div key={item.facility.id} className="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200 text-[10px]">
+                          <span className="font-semibold text-slate-800 truncate">{item.facility.name}</span>
+                          <span className="font-mono font-bold text-emerald-700 shrink-0">{item.distanceKm} km</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {radarInvestResult.recoveryRecommendations && radarInvestResult.recoveryRecommendations.length > 0 && (
+                    <div className="space-y-1 pt-2 border-t border-amber-100">
+                      <div className="text-[10px] font-bold text-amber-900 font-mono uppercase">Pemulihan &amp; Kontinuitas</div>
+                      {radarInvestResult.recoveryRecommendations.map((rec, idx) => (
+                        <div key={idx} className="text-[10px] text-slate-700 bg-amber-50/60 border border-amber-200/80 rounded-lg p-2 leading-relaxed">
+                          • {rec}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="bg-white border border-slate-200 rounded-xl p-6 text-center">
-                  <Briefcase className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                  <div className="text-xs font-bold text-slate-800">Belum ada analisis investasi</div>
+                  <ShieldCheck className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                  <div className="text-xs font-bold text-slate-800">Belum ada hasil Audit Tapak</div>
                   <p className="text-[11px] text-slate-500 mt-1 mb-3">
-                    Buka tab Invest di menu bawah atau tentukan titik koordinat usaha di peta untuk menghitung risiko.
+                    Buka tab Audit Tapak di menu bawah atau klik lokasi di peta untuk mengevaluasi risiko &amp; mitigasi.
                   </p>
                 </div>
               )}

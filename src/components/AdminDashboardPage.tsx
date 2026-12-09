@@ -65,61 +65,61 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
   const [uploadMessage, setUploadMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // Category 1: Admin Boundary Form State
-  const [adminName, setAdminName] = useState('Kabupaten Bogor');
-  const [adminCode, setAdminCode] = useState('3201');
+  const [adminName, setAdminName] = useState('Kecamatan Banjarnegara');
+  const [adminCode, setAdminCode] = useState('330402');
   const [adminProvince, setAdminProvince] = useState('Jawa Tengah');
-  const [adminTotalArea, setAdminTotalArea] = useState('298620');
-  const [adminPopulation, setAdminPopulation] = useState('5427068');
-  const [adminRiskHigh, setAdminRiskHigh] = useState('104500');
-  const [adminRiskMed, setAdminRiskMed] = useState('119400');
-  const [adminRiskLow, setAdminRiskLow] = useState('74720');
+  const [adminTotalArea, setAdminTotalArea] = useState('9379');
+  const [adminPopulation, setAdminPopulation] = useState('68000');
+  const [adminRiskHigh, setAdminRiskHigh] = useState('3422');
+  const [adminRiskMed, setAdminRiskMed] = useState('2872');
+  const [adminRiskLow, setAdminRiskLow] = useState('3085');
 
   // Category 2: Pola Ruang Form State
-  const [polaName, setPolaName] = useState('Hutan Lindung Cisarua');
+  const [polaName, setPolaName] = useState('Hutan Lindung Wanayasa');
   const [polaCode, setPolaCode] = useState('HL');
   const [polaCategory, setPolaCategory] = useState('Kawasan Lindung');
-  const [polaDistrict, setPolaDistrict] = useState('Kabupaten Bogor');
+  const [polaDistrict, setPolaDistrict] = useState('Kabupaten Banjarnegara');
   const [polaArea, setPolaArea] = useState('1250');
   const [polaKkpr, setPolaKkpr] = useState('Dilarang Komersial');
   const [polaColor, setPolaColor] = useState('#16a34a');
 
   // Category 3: Kelas Bahaya Form State
-  const [hazardZoneName, setHazardZoneName] = useState('Zona Bahaya Longsor Cisarua');
+  const [hazardZoneName, setHazardZoneName] = useState('Zona Bahaya Longsor Wanayasa');
   const [hazardType, setHazardType] = useState('landslide');
   const [hazardClass, setHazardClass] = useState('Tinggi');
   const [hazardScore, setHazardScore] = useState('3');
   const [hazardArea, setHazardArea] = useState('1500');
-  const [hazardDistrict, setHazardDistrict] = useState('Kabupaten Bogor');
-  const [hazardLat, setHazardLat] = useState('-6.6920');
-  const [hazardLng, setHazardLng] = useState('106.9400');
+  const [hazardDistrict, setHazardDistrict] = useState('Kecamatan Wanayasa');
+  const [hazardLat, setHazardLat] = useState('-7.2579');
+  const [hazardLng, setHazardLng] = useState('109.9158');
 
   // Category 4: Indeks Bahaya Form State
-  const [indexDistrict, setIndexDistrict] = useState('Kabupaten Bogor');
+  const [indexDistrict, setIndexDistrict] = useState('Kecamatan Batur');
   const [indexHazardType, setIndexHazardType] = useState('landslide');
   const [indexScore, setIndexScore] = useState('88.5');
   const [indexCategory, setIndexCategory] = useState('Sangat Tinggi');
   const [indexVulnerability, setIndexVulnerability] = useState('Kritis');
-  const [indexLat, setIndexLat] = useState('-6.6920');
-  const [indexLng, setIndexLng] = useState('106.9400');
+  const [indexLat, setIndexLat] = useState('-7.2150');
+  const [indexLng, setIndexLng] = useState('109.7890');
 
   // Category 5: Incidents Form State
-  const [incidentTitle, setIncidentTitle] = useState('Banjir Bandang Cisarua');
+  const [incidentTitle, setIncidentTitle] = useState('Banjir Luapan Serayu Sigaluh');
   const [incidentHazard, setIncidentHazard] = useState('flood');
-  const [incidentDistrict, setIncidentDistrict] = useState('Kabupaten Bogor');
-  const [incidentYear, setIncidentYear] = useState('2025');
-  const [incidentImpact, setIncidentImpact] = useState('350 Jiwa Mengungsi & 45 Rumah Terendam');
-  const [incidentLat, setIncidentLat] = useState('-6.6920');
-  const [incidentLng, setIncidentLng] = useState('106.9400');
+  const [incidentDistrict, setIncidentDistrict] = useState('Kecamatan Sigaluh');
+  const [incidentYear, setIncidentYear] = useState('2024');
+  const [incidentImpact, setIncidentImpact] = useState('50 Jiwa Mengungsi & 5 Rumah Terdampak');
+  const [incidentLat, setIncidentLat] = useState('-7.3920');
+  const [incidentLng, setIncidentLng] = useState('109.7350');
 
   // Category 6: Facilities Form State
-  const [facilityName, setFacilityName] = useState('RSUD Al-Ihsan');
+  const [facilityName, setFacilityName] = useState('RSUD Hj. Anna Lasmanah Banjarnegara');
   const [facilityCategory, setFacilityCategory] = useState('kritis');
   const [facilitySubType, setFacilitySubType] = useState('Rumah Sakit');
-  const [facilityDistrict, setFacilityDistrict] = useState('Kabupaten Bandung');
-  const [facilityCapacity, setFacilityCapacity] = useState('Kapasitas 450 Bed');
-  const [facilityContact, setFacilityContact] = useState('022-5940872');
-  const [facilityLat, setFacilityLat] = useState('-6.9892');
-  const [facilityLng, setFacilityLng] = useState('107.6312');
+  const [facilityDistrict, setFacilityDistrict] = useState('Kecamatan Banjarnegara');
+  const [facilityCapacity, setFacilityCapacity] = useState('Kapasitas 280 Bed');
+  const [facilityContact, setFacilityContact] = useState('(0286) 591464');
+  const [facilityLat, setFacilityLat] = useState('-7.3985');
+  const [facilityLng, setFacilityLng] = useState('109.6962');
 
   const [isSavingManual, setIsSavingManual] = useState(false);
   const [uploadedLayers, setUploadedLayers] = useState<UploadedLayer[]>([]);
@@ -127,10 +127,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
   const [isDeletingAll, setIsDeletingAll] = useState(false);
 
   // Spatial Attributes Input Fields for Administrative Upload (Format Sistem)
-  const [spatialCode, setSpatialCode] = useState('3201.010.001');
-  const [spatialKabupaten, setSpatialKabupaten] = useState('Kabupaten Bogor');
-  const [spatialKecamatan, setSpatialKecamatan] = useState('Kecamatan Cisarua');
-  const [spatialDesa, setSpatialDesa] = useState('Desa Tugu Selatan');
+  const [spatialCode, setSpatialCode] = useState('3304.010.001');
+  const [spatialKabupaten, setSpatialKabupaten] = useState('Kabupaten Banjarnegara');
+  const [spatialKecamatan, setSpatialKecamatan] = useState('Kecamatan Banjarnegara');
+  const [spatialDesa, setSpatialDesa] = useState('Desa Kutabanjarnegara');
   const [spatialPopLongsor, setSpatialPopLongsor] = useState('1450');
   const [spatialPopBanjir, setSpatialPopBanjir] = useState('2850');
   const [spatialPopKebakaran, setSpatialPopKebakaran] = useState('420');
@@ -150,7 +150,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
     setIsLoadingLayers(true);
     try {
       const res = await fetch('/api/uploaded-layers');
-      if (res.ok) {
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.includes('application/json')) {
         const data = await res.json();
         setUploadedLayers(data.layers || []);
       }
@@ -206,6 +207,15 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
           spatialAttributes: editSpatialAttrs,
         }),
       });
+
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        setUploadMessage({
+          type: 'error',
+          text: 'Penyimpanan layer permanen hanya tersedia di server Node lokal (`npm run dev`). Pada hosting Vercel serverless, gunakan fitur "Geometri Saya" di peta utama untuk preview GeoJSON.',
+        });
+        return;
+      }
 
       if (res.ok) {
         setUploadMessage({ type: 'success', text: `Atribut spasial untuk dataset "${editingLayer.name}" berhasil diperbarui & disinkronkan ke peta!` });
@@ -268,6 +278,15 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
+
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        setUploadMessage({
+          type: 'error',
+          text: 'Upload layer permanen membutuhkan server Node lokal (`npm run dev`). Di mode Vercel serverless, gunakan menu "Geometri Saya" di peta utama untuk preview GeoJSON.',
+        });
+        return;
+      }
 
       if (res.ok) {
         const result = await res.json();
@@ -334,6 +353,15 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
+
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        setUploadMessage({
+          type: 'error',
+          text: 'Simpan data manual ke disk hanya tersedia saat menjalankan server Node lokal (`npm run dev`).',
+        });
+        return;
+      }
 
       if (res.ok) {
         setUploadMessage({ type: 'success', text: `Berhasil menyimpan pembaruan data "${layerTitle}" (${CATEGORY_LABELS[targetCategory].name}) dan disinkronkan ke peta frontend.` });
@@ -403,23 +431,23 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
         break;
       case 'pola_ruang':
         filename = 'Pola_Ruang_RTRW_Sample.csv';
-        content = 'id_pola_ruang,kode_zona,nama_zona,kategori_utama,kabupaten_kota,luas_ha,ketentuan_kkpr,color\nPR-3201-01,HL,Hutan Lindung Cisarua,Kawasan Lindung,Kabupaten Bogor,1250,Dilarang Komersial,#16a34a\nPR-3201-02,KPU,Pemukiman Kepadatan Tinggi,Kawasan Budidaya,Kabupaten Bogor,3400,Wajib K3 & Drainase,#eab308';
+        content = 'id_pola_ruang,kode_zona,nama_zona,kategori_utama,kabupaten_kota,luas_ha,ketentuan_kkpr,color\nPR-3304-01,HL,Hutan Lindung Wanayasa,Kawasan Lindung,Kabupaten Banjarnegara,2471,Dilarang Alih Fungsi / Wajib Konservasi,#15803d\nPR-3304-02,SS,Sempadan Sungai Serayu,Kawasan Lindung,Kabupaten Banjarnegara,2509,Bebas Bangunan Permanen (15-30m),#0891b2';
         break;
       case 'kelas_bahaya':
         filename = 'Kelas_Bahaya_Sample.csv';
-        content = 'hazard_type,zone_name,kelas_bahaya,score,area_ha,district,lat,lng\nflood,Zona Bahaya Banjir Citarum,Tinggi,3,1580,Kabupaten Bandung,-6.9850,107.6250\nlandslide,Zona Bahaya Longsor Cisarua,Tinggi,3,2400,Kabupaten Bogor,-6.6920,106.9400\nwildfire,Zona Bahaya Kebakaran Hutan,Sedang,2,890,Kabupaten Garut,-7.2200,107.9000';
+        content = 'hazard_type,zone_name,kelas_bahaya,score,area_ha,district,lat,lng\nflood,Zona Bahaya Banjir DAS Serayu,Tinggi,3,1580,Kecamatan Sigaluh,-7.3920,109.7350\nlandslide,Zona Bahaya Longsor Wanayasa,Tinggi,3,2400,Kecamatan Wanayasa,-7.2579,109.9158\nflashflood,Zona Banjir Bandang Hulu,Sedang,2,890,Kecamatan Bawang,-7.4125,109.6234';
         break;
       case 'indeks_bahaya':
         filename = 'Indeks_Bahaya_Sample.csv';
-        content = 'hazard_type,district,index_score,risk_category,vulnerability_level,lat,lng\nflood,Kabupaten Bogor,88.5,Sangat Tinggi,Kritis,-6.6920,106.9400\nlandslide,Kabupaten Sukabumi,92.1,Sangat Tinggi,Kritis,-6.9850,106.5500\nwildfire,Kabupaten Garut,64.2,Sedang,Moderat,-7.2200,107.9000';
+        content = 'hazard_type,district,index_score,risk_category,vulnerability_level,lat,lng\nflood,Kecamatan Sigaluh,88.5,Sangat Tinggi,Kritis,-7.3920,109.7350\nlandslide,Kecamatan Wanayasa,92.1,Sangat Tinggi,Kritis,-7.2579,109.9158\nearthquake,Kecamatan Batur,64.2,Sedang,Moderat,-7.2150,109.7890';
         break;
       case 'incidents':
         filename = 'Titik_Kejadian_Bencana_Sample.csv';
-        content = 'id,name,hazard,district,year,impact,lat,lng\nINC-2025-01,Banjir Bandang Cisarua,flood,Kabupaten Bogor,2025,350 Jiwa Mengungsi & 45 Rumah Terendam,-6.6920,106.9400\nINC-2025-02,Longsor Pelabuhanratu,landslide,Kabupaten Sukabumi,2025,Akses Jalan Jalur Selatan Terputus,-6.9850,106.5500\nINC-2025-03,Kebakaran Hutan Cikuray,wildfire,Kabupaten Garut,2025,12 Hektar Lahan Terbakar,-7.2200,107.9000';
+        content = 'id,name,hazard,district,year,impact,lat,lng\nINC-2024-01,Banjir Luapan Serayu Sigaluh,flood,Kecamatan Sigaluh,2024,50 Jiwa Mengungsi & 5 Rumah Terdampak,-7.3920,109.7350\nINC-2024-02,Longsor Lereng Wanayasa,landslide,Kecamatan Wanayasa,2024,Akses Jalan Desa Tertutup Material Longsor,-7.2579,109.9158\nINC-2024-03,Banjir Bandang Hulu Kali Sapi,flashflood,Kecamatan Bawang,2024,Bronjong Tanggul Tergerus Arus,-7.4125,109.6234';
         break;
       case 'facilities':
         filename = 'Sample_Format_Fasilitas_Kritis_dan_Umum.csv';
-        content = 'id,name,category,sub_type,district,capacity,contact,lat,lng\nFAC-001,RSUD Al-Ihsan,kritis,Rumah Sakit,Kabupaten Bandung,Kapasitas 450 Bed,022-5940872,-6.9892,107.6312\nFAC-002,Posko BPBD Kabupaten Bogor,kritis,Posko BPBD,Kabupaten Bogor,Pusdatin 24/7,0811-2001-113,-6.5950,106.7890\nFAC-003,Stasiun Damkar Cibinong,kritis,Pemadam,Kabupaten Bogor,3 Unit Mobil Pemadam,021-8753555,-6.4800,106.8500\nFAC-004,Polres Sukabumi,kritis,Polisi,Kabupaten Sukabumi,Siaga 24 Jam,0266-431010,-6.9800,106.5600\nFAC-005,SMPN 1 Cisarua (Posko Pengungsian),umum,Sekolah / Pengungsian,Kabupaten Bogor,Kapasitas 600 Jiwa,0812-9988-7766,-6.6900,106.9450\nFAC-006,Masjid Agung Pelabuhanratu,umum,Tempat Ibadah,Kabupaten Sukabumi,Kapasitas 1000 Jamaah,0857-1122-3344,-6.9880,106.5520\nFAC-007,Depo Logistik Pasar Garut,umum,Pasar / Logistik,Kabupaten Garut,Stok Beras & Tenda,0262-234567,-7.2250,107.9050\nFAC-008,GOR Jalak Harupat,umum,Gedung Olahraga,Kabupaten Bandung,Kapasitas 2500 Jiwa,022-5891122,-6.9950,107.5300';
+        content = 'id,name,category,sub_type,district,capacity,contact,lat,lng\nFAC-BNJ-001,RSUD Hj. Anna Lasmanah,kritis,Rumah Sakit,Kecamatan Banjarnegara,Kapasitas 280 Bed,(0286) 591464,-7.3985,109.6962\nFAC-BNJ-002,Mako BPBD Banjarnegara,kritis,Posko BPBD,Kecamatan Banjarnegara,Pusdalops 24/7,(0286) 592881,-7.4012,109.6895\nFAC-BNJ-008,GOR Bambu Runcing,umum,Gedung Olahraga,Kecamatan Banjarnegara,Kapasitas 1500 Pengungsi,0813-9123-4567,-7.3912,109.6915';
         break;
     }
 
@@ -600,14 +628,14 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         onChange={(e) => setAdminName(e.target.value)}
                         className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 font-sans font-bold shadow-xs"
                       >
-                        <option value="Kabupaten Bogor">Kabupaten Bogor</option>
-                        <option value="Kabupaten Sukabumi">Kabupaten Sukabumi</option>
-                        <option value="Kabupaten Cianjur">Kabupaten Cianjur</option>
-                        <option value="Kabupaten Garut">Kabupaten Garut</option>
-                        <option value="Kabupaten Tasikmalaya">Kabupaten Tasikmalaya</option>
-                        <option value="Kabupaten Bandung">Kabupaten Bandung</option>
-                        <option value="Kota Bogor">Kota Bogor</option>
-                        <option value="Kota Bandung">Kota Bandung</option>
+                        <option value="Kecamatan Banjarnegara">Kecamatan Banjarnegara</option>
+                        <option value="Kecamatan Banjarmangu">Kecamatan Banjarmangu</option>
+                        <option value="Kecamatan Batur">Kecamatan Batur</option>
+                        <option value="Kecamatan Wanayasa">Kecamatan Wanayasa</option>
+                        <option value="Kecamatan Karangkobar">Kecamatan Karangkobar</option>
+                        <option value="Kecamatan Sigaluh">Kecamatan Sigaluh</option>
+                        <option value="Kecamatan Bawang">Kecamatan Bawang</option>
+                        <option value="Kabupaten Banjarnegara">Kabupaten Banjarnegara</option>
                       </select>
                       <span className="text-[10px] text-slate-500 font-mono">Atribut: `name`</span>
                     </div>
@@ -620,7 +648,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         type="text"
                         value={adminCode}
                         onChange={(e) => setAdminCode(e.target.value)}
-                        placeholder="3201"
+                        placeholder="330402"
                         className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-900 font-mono focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-xs"
                       />
                       <span className="text-[10px] text-slate-500 font-mono">Atribut: `code`</span>
@@ -728,7 +756,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         required
                         value={polaName}
                         onChange={(e) => setPolaName(e.target.value)}
-                        placeholder="Contoh: Hutan Lindung Cisarua"
+                        placeholder="Contoh: Hutan Lindung Wanayasa"
                         className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 font-sans shadow-xs"
                       />
                       <span className="text-[10px] text-slate-500 font-mono">Atribut: `nama_zona`</span>
@@ -778,12 +806,12 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         onChange={(e) => setPolaDistrict(e.target.value)}
                         className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 font-sans shadow-xs"
                       >
-                        <option value="Kabupaten Bogor">Kabupaten Bogor</option>
-                        <option value="Kabupaten Sukabumi">Kabupaten Sukabumi</option>
-                        <option value="Kabupaten Cianjur">Kabupaten Cianjur</option>
-                        <option value="Kabupaten Garut">Kabupaten Garut</option>
-                        <option value="Kabupaten Tasikmalaya">Kabupaten Tasikmalaya</option>
-                        <option value="Kabupaten Bandung">Kabupaten Bandung</option>
+                        <option value="Kabupaten Banjarnegara">Kabupaten Banjarnegara</option>
+                        <option value="Kecamatan Wanayasa">Kecamatan Wanayasa</option>
+                        <option value="Kecamatan Batur">Kecamatan Batur</option>
+                        <option value="Kecamatan Sigaluh">Kecamatan Sigaluh</option>
+                        <option value="Kecamatan Banjarmangu">Kecamatan Banjarmangu</option>
+                        <option value="Kecamatan Banjarnegara">Kecamatan Banjarnegara</option>
                       </select>
                     </div>
 
@@ -850,7 +878,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         required
                         value={hazardZoneName}
                         onChange={(e) => setHazardZoneName(e.target.value)}
-                        placeholder="Contoh: Zona Bahaya Longsor Cisarua"
+                        placeholder="Contoh: Zona Bahaya Longsor Wanayasa"
                         className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-900 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 font-sans shadow-xs"
                       />
                       <span className="text-[10px] text-slate-500 font-mono">Atribut: `zone_name`</span>
@@ -865,10 +893,11 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         onChange={(e) => setHazardType(e.target.value)}
                         className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-amber-700 font-mono font-bold focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 shadow-xs"
                       >
-                        <option value="flood">Banjir Bandang / Tergenang (flood)</option>
                         <option value="landslide">Tanah Longsor (landslide)</option>
-                        <option value="wildfire">Kebakaran Hutan (wildfire)</option>
-                        <option value="coastal">Abrasi / Rob / Gelombang (coastal)</option>
+                        <option value="flood">Banjir Genangan (flood)</option>
+                        <option value="flashflood">Banjir Bandang (flashflood)</option>
+                        <option value="earthquake">Gempa Bumi (earthquake)</option>
+                        <option value="liquefaction">Likuifaksi (liquefaction)</option>
                       </select>
                       <span className="text-[10px] text-slate-500 font-mono">Atribut: `hazard_type`</span>
                     </div>
@@ -906,12 +935,12 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         onChange={(e) => setHazardDistrict(e.target.value)}
                         className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 font-sans shadow-xs"
                       >
-                        <option value="Kabupaten Bogor">Kabupaten Bogor</option>
-                        <option value="Kabupaten Sukabumi">Kabupaten Sukabumi</option>
-                        <option value="Kabupaten Cianjur">Kabupaten Cianjur</option>
-                        <option value="Kabupaten Garut">Kabupaten Garut</option>
-                        <option value="Kabupaten Tasikmalaya">Kabupaten Tasikmalaya</option>
-                        <option value="Kabupaten Bandung">Kabupaten Bandung</option>
+                        <option value="Kecamatan Wanayasa">Kecamatan Wanayasa</option>
+                        <option value="Kecamatan Batur">Kecamatan Batur</option>
+                        <option value="Kecamatan Karangkobar">Kecamatan Karangkobar</option>
+                        <option value="Kecamatan Sigaluh">Kecamatan Sigaluh</option>
+                        <option value="Kecamatan Banjarnegara">Kecamatan Banjarnegara</option>
+                        <option value="Kabupaten Banjarnegara">Kabupaten Banjarnegara</option>
                       </select>
                     </div>
 
@@ -937,7 +966,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         type="text"
                         value={hazardLat}
                         onChange={(e) => setHazardLat(e.target.value)}
-                        placeholder="-6.6920"
+                        placeholder="-7.2579"
                         className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-900 font-mono focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 shadow-xs"
                       />
                     </div>
@@ -950,7 +979,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         type="text"
                         value={hazardLng}
                         onChange={(e) => setHazardLng(e.target.value)}
-                        placeholder="106.9400"
+                        placeholder="109.9158"
                         className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-900 font-mono focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 shadow-xs"
                       />
                     </div>
@@ -971,12 +1000,12 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         onChange={(e) => setIndexDistrict(e.target.value)}
                         className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 font-sans font-bold shadow-xs"
                       >
-                        <option value="Kabupaten Bogor">Kabupaten Bogor</option>
-                        <option value="Kabupaten Sukabumi">Kabupaten Sukabumi</option>
-                        <option value="Kabupaten Cianjur">Kabupaten Cianjur</option>
-                        <option value="Kabupaten Garut">Kabupaten Garut</option>
-                        <option value="Kabupaten Tasikmalaya">Kabupaten Tasikmalaya</option>
-                        <option value="Kabupaten Bandung">Kabupaten Bandung</option>
+                        <option value="Kecamatan Batur">Kecamatan Batur</option>
+                        <option value="Kecamatan Wanayasa">Kecamatan Wanayasa</option>
+                        <option value="Kecamatan Karangkobar">Kecamatan Karangkobar</option>
+                        <option value="Kecamatan Sigaluh">Kecamatan Sigaluh</option>
+                        <option value="Kecamatan Banjarnegara">Kecamatan Banjarnegara</option>
+                        <option value="Kabupaten Banjarnegara">Kabupaten Banjarnegara</option>
                       </select>
                       <span className="text-[10px] text-slate-500 font-mono">Atribut: `district`</span>
                     </div>
@@ -990,10 +1019,11 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         onChange={(e) => setIndexHazardType(e.target.value)}
                         className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-orange-700 font-mono font-bold focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 shadow-xs"
                       >
-                        <option value="flood">Banjir (flood)</option>
                         <option value="landslide">Tanah Longsor (landslide)</option>
-                        <option value="wildfire">Kebakaran Hutan (wildfire)</option>
-                        <option value="coastal">Abrasi / Rob (coastal)</option>
+                        <option value="flood">Banjir Genangan (flood)</option>
+                        <option value="flashflood">Banjir Bandang (flashflood)</option>
+                        <option value="earthquake">Gempa Bumi (earthquake)</option>
+                        <option value="liquefaction">Likuifaksi (liquefaction)</option>
                       </select>
                       <span className="text-[10px] text-slate-500 font-mono">Atribut: `hazard_type`</span>
                     </div>
@@ -1054,7 +1084,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         type="text"
                         value={indexLat}
                         onChange={(e) => setIndexLat(e.target.value)}
-                        placeholder="-6.6920"
+                        placeholder="-7.2150"
                         className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-900 font-mono focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 shadow-xs"
                       />
                     </div>
@@ -1067,7 +1097,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         type="text"
                         value={indexLng}
                         onChange={(e) => setIndexLng(e.target.value)}
-                        placeholder="106.9400"
+                        placeholder="109.7890"
                         className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-900 font-mono focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 shadow-xs"
                       />
                     </div>
@@ -1088,7 +1118,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         required
                         value={incidentTitle}
                         onChange={(e) => setIncidentTitle(e.target.value)}
-                        placeholder="Contoh: Banjir Bandang Cisarua"
+                        placeholder="Contoh: Banjir Luapan Serayu Sigaluh"
                         className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-900 focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 font-sans shadow-xs"
                       />
                       <span className="text-[10px] text-slate-500 font-mono">Atribut: `name`</span>
@@ -1103,10 +1133,11 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         onChange={(e) => setIncidentHazard(e.target.value)}
                         className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-rose-700 font-mono font-bold focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 shadow-xs"
                       >
-                        <option value="flood">Banjir Bandang / Tergenang (flood)</option>
                         <option value="landslide">Tanah Longsor (landslide)</option>
-                        <option value="wildfire">Kebakaran Hutan (wildfire)</option>
-                        <option value="coastal">Abrasi / Rob / Gelombang (coastal)</option>
+                        <option value="flood">Banjir Genangan (flood)</option>
+                        <option value="flashflood">Banjir Bandang (flashflood)</option>
+                        <option value="earthquake">Gempa Bumi (earthquake)</option>
+                        <option value="liquefaction">Likuifaksi (liquefaction)</option>
                       </select>
                       <span className="text-[10px] text-slate-500 font-mono">Atribut: `hazard`</span>
                     </div>
@@ -1120,12 +1151,12 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         onChange={(e) => setIncidentDistrict(e.target.value)}
                         className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 font-sans shadow-xs"
                       >
-                        <option value="Kabupaten Bogor">Kabupaten Bogor</option>
-                        <option value="Kabupaten Sukabumi">Kabupaten Sukabumi</option>
-                        <option value="Kabupaten Cianjur">Kabupaten Cianjur</option>
-                        <option value="Kabupaten Garut">Kabupaten Garut</option>
-                        <option value="Kabupaten Tasikmalaya">Kabupaten Tasikmalaya</option>
-                        <option value="Kabupaten Bandung">Kabupaten Bandung</option>
+                        <option value="Kecamatan Sigaluh">Kecamatan Sigaluh</option>
+                        <option value="Kecamatan Wanayasa">Kecamatan Wanayasa</option>
+                        <option value="Kecamatan Batur">Kecamatan Batur</option>
+                        <option value="Kecamatan Banjarnegara">Kecamatan Banjarnegara</option>
+                        <option value="Kecamatan Bawang">Kecamatan Bawang</option>
+                        <option value="Kabupaten Banjarnegara">Kabupaten Banjarnegara</option>
                       </select>
                     </div>
                   </div>
@@ -1140,6 +1171,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         onChange={(e) => setIncidentYear(e.target.value)}
                         className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-mono focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 shadow-xs"
                       >
+                        <option value="2026">2026</option>
                         <option value="2025">2025</option>
                         <option value="2024">2024</option>
                         <option value="2023">2023</option>
@@ -1155,7 +1187,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         type="text"
                         value={incidentImpact}
                         onChange={(e) => setIncidentImpact(e.target.value)}
-                        placeholder="350 Jiwa Mengungsi & 45 Rumah Terendam"
+                        placeholder="50 Jiwa Mengungsi & 5 Rumah Terdampak"
                         className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-900 focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 font-sans shadow-xs"
                       />
                     </div>
@@ -1169,7 +1201,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                           type="text"
                           value={incidentLat}
                           onChange={(e) => setIncidentLat(e.target.value)}
-                          placeholder="-6.6920"
+                          placeholder="-7.3920"
                           className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-900 font-mono focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 shadow-xs"
                         />
                       </div>
@@ -1181,7 +1213,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                           type="text"
                           value={incidentLng}
                           onChange={(e) => setIncidentLng(e.target.value)}
-                          placeholder="106.9400"
+                          placeholder="109.7350"
                           className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-900 font-mono focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 shadow-xs"
                         />
                       </div>
@@ -1203,7 +1235,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         required
                         value={facilityName}
                         onChange={(e) => setFacilityName(e.target.value)}
-                        placeholder="Contoh: RSUD Al-Ihsan / GOR Jalak Harupat"
+                        placeholder="Contoh: RSUD Hj. Anna Lasmanah / GOR Bambu Runcing"
                         className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-900 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 font-sans shadow-xs"
                       />
                       <span className="text-[10px] text-slate-500 font-mono">Atribut: `name`</span>
@@ -1271,12 +1303,12 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         onChange={(e) => setFacilityDistrict(e.target.value)}
                         className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 font-sans shadow-xs"
                       >
-                        <option value="Kabupaten Bogor">Kabupaten Bogor</option>
-                        <option value="Kabupaten Sukabumi">Kabupaten Sukabumi</option>
-                        <option value="Kabupaten Cianjur">Kabupaten Cianjur</option>
-                        <option value="Kabupaten Garut">Kabupaten Garut</option>
-                        <option value="Kabupaten Tasikmalaya">Kabupaten Tasikmalaya</option>
-                        <option value="Kabupaten Bandung">Kabupaten Bandung</option>
+                        <option value="Kecamatan Banjarnegara">Kecamatan Banjarnegara</option>
+                        <option value="Kecamatan Bawang">Kecamatan Bawang</option>
+                        <option value="Kecamatan Karangkobar">Kecamatan Karangkobar</option>
+                        <option value="Kecamatan Batur">Kecamatan Batur</option>
+                        <option value="Kecamatan Wanayasa">Kecamatan Wanayasa</option>
+                        <option value="Kabupaten Banjarnegara">Kabupaten Banjarnegara</option>
                       </select>
                     </div>
 
@@ -1315,7 +1347,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                           type="text"
                           value={facilityLat}
                           onChange={(e) => setFacilityLat(e.target.value)}
-                          placeholder="-6.9892"
+                          placeholder="-7.3985"
                           className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-900 font-mono focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 shadow-xs"
                         />
                       </div>
@@ -1327,7 +1359,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                           type="text"
                           value={facilityLng}
                           onChange={(e) => setFacilityLng(e.target.value)}
-                          placeholder="107.6312"
+                          placeholder="109.6962"
                           className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-900 font-mono focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 shadow-xs"
                         />
                       </div>
@@ -1455,7 +1487,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         type="text"
                         value={spatialCode}
                         onChange={(e) => setSpatialCode(e.target.value)}
-                        placeholder="3201.010.001"
+                        placeholder="3304.010.001"
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                       />
                     </div>
@@ -1468,7 +1500,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         type="text"
                         value={spatialKabupaten}
                         onChange={(e) => setSpatialKabupaten(e.target.value)}
-                        placeholder="Kabupaten Bogor"
+                        placeholder="Kabupaten Banjarnegara"
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                       />
                     </div>
@@ -1481,7 +1513,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         type="text"
                         value={spatialKecamatan}
                         onChange={(e) => setSpatialKecamatan(e.target.value)}
-                        placeholder="Kecamatan Cisarua"
+                        placeholder="Kecamatan Banjarnegara"
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                       />
                     </div>
@@ -1494,7 +1526,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         type="text"
                         value={spatialDesa}
                         onChange={(e) => setSpatialDesa(e.target.value)}
-                        placeholder="Desa Tugu Selatan"
+                        placeholder="Desa Kutabanjarnegara"
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                       />
                     </div>
@@ -1672,13 +1704,13 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         <td className="p-3 font-mono font-bold text-emerald-700">code / id</td>
                         <td className="p-3 font-mono">String / Angka</td>
                         <td className="p-3">Kode Administrasi Kemendagri / ID Wilayah</td>
-                        <td className="p-3 font-mono text-slate-500">3201</td>
+                        <td className="p-3 font-mono text-slate-500">330402</td>
                       </tr>
                       <tr>
                         <td className="p-3 font-mono font-bold text-emerald-700">name</td>
                         <td className="p-3 font-mono">String</td>
-                        <td className="p-3">Nama Resmi Kabupaten / Kota</td>
-                        <td className="p-3 font-mono text-slate-500">Kabupaten Bogor</td>
+                        <td className="p-3">Nama Resmi Kecamatan / Kabupaten</td>
+                        <td className="p-3 font-mono text-slate-500">Kecamatan Banjarnegara</td>
                       </tr>
                       <tr>
                         <td className="p-3 font-mono font-bold text-emerald-700">total_area_ha</td>
@@ -1707,7 +1739,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         <td className="p-3 font-mono font-bold text-teal-700">id_pola_ruang</td>
                         <td className="p-3 font-mono">String</td>
                         <td className="p-3">ID Unik Pola Ruang Zona RTRW</td>
-                        <td className="p-3 font-mono text-slate-500">PR-3201-01</td>
+                        <td className="p-3 font-mono text-slate-500">PR-3304-01</td>
                       </tr>
                       <tr>
                         <td className="p-3 font-mono font-bold text-teal-700">kode_zona</td>
@@ -1719,7 +1751,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         <td className="p-3 font-mono font-bold text-teal-700">nama_zona</td>
                         <td className="p-3 font-mono">String</td>
                         <td className="p-3">Nama Kawasan Pola Ruang</td>
-                        <td className="p-3 font-mono text-slate-500">Hutan Lindung Cisarua</td>
+                        <td className="p-3 font-mono text-slate-500">Hutan Lindung Wanayasa</td>
                       </tr>
                       <tr>
                         <td className="p-3 font-mono font-bold text-teal-700">kategori_utama</td>
@@ -1748,11 +1780,11 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         <td className="p-3 font-mono font-bold text-amber-700">zone_name (Vektor)</td>
                         <td className="p-3 font-mono">String</td>
                         <td className="p-3">Nama Area/Zona Bahaya (GeoJSON / CSV)</td>
-                        <td className="p-3 font-mono text-slate-500">Zona Bahaya Longsor Cisarua</td>
+                        <td className="p-3 font-mono text-slate-500">Zona Bahaya Longsor Wanayasa</td>
                       </tr>
                       <tr>
                         <td className="p-3 font-mono font-bold text-amber-700">hazard_type (Vektor)</td>
-                        <td className="p-3 font-mono">String (flood, landslide, wildfire, coastal)</td>
+                        <td className="p-3 font-mono">String (landslide, flood, flashflood, earthquake, liquefaction)</td>
                         <td className="p-3">Jenis Bahaya Spesifik</td>
                         <td className="p-3 font-mono text-slate-500">landslide</td>
                       </tr>
@@ -1772,7 +1804,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         <td className="p-3 font-mono font-bold text-amber-700">lat, lng (Vektor)</td>
                         <td className="p-3 font-mono">Angka Decimal</td>
                         <td className="p-3">Koordinat Lintang &amp; Bujur Centroid</td>
-                        <td className="p-3 font-mono text-slate-500">-6.6920, 106.9400</td>
+                        <td className="p-3 font-mono text-slate-500">-7.2579, 109.9158</td>
                       </tr>
                     </>
                   )}
@@ -1789,7 +1821,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         <td className="p-3 font-mono font-bold text-orange-700">district (Vektor)</td>
                         <td className="p-3 font-mono">String</td>
                         <td className="p-3">Nama Kabupaten / Kota Lokasi (GeoJSON / CSV)</td>
-                        <td className="p-3 font-mono text-slate-500">Kabupaten Bogor</td>
+                        <td className="p-3 font-mono text-slate-500">Kecamatan Sigaluh</td>
                       </tr>
                       <tr>
                         <td className="p-3 font-mono font-bold text-orange-700">hazard_type (Vektor)</td>
@@ -1818,11 +1850,11 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         <td className="p-3 font-mono font-bold text-rose-700">name</td>
                         <td className="p-3 font-mono">String</td>
                         <td className="p-3">Nama / Judul Kejadian Bencana</td>
-                        <td className="p-3 font-mono text-slate-500">Banjir Bandang Cisarua</td>
+                        <td className="p-3 font-mono text-slate-500">Banjir Luapan Serayu Sigaluh</td>
                       </tr>
                       <tr>
                         <td className="p-3 font-mono font-bold text-rose-700">hazard</td>
-                        <td className="p-3 font-mono">String (flood, landslide, wildfire, coastal)</td>
+                        <td className="p-3 font-mono">String (landslide, flood, flashflood, earthquake, liquefaction)</td>
                         <td className="p-3">Jenis Bencana Kejadian</td>
                         <td className="p-3 font-mono text-slate-500">flood</td>
                       </tr>
@@ -1830,13 +1862,13 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         <td className="p-3 font-mono font-bold text-rose-700">year</td>
                         <td className="p-3 font-mono">Angka / String</td>
                         <td className="p-3">Tahun Kejadian Bencana</td>
-                        <td className="p-3 font-mono text-slate-500">2025</td>
+                        <td className="p-3 font-mono text-slate-500">2024</td>
                       </tr>
                       <tr>
                         <td className="p-3 font-mono font-bold text-rose-700">lat, lng</td>
                         <td className="p-3 font-mono">Angka Decimal</td>
                         <td className="p-3">Koordinat Lintang &amp; Bujur GPS</td>
-                        <td className="p-3 font-mono text-slate-500">-6.6920, 106.9400</td>
+                        <td className="p-3 font-mono text-slate-500">-7.3920, 109.7350</td>
                       </tr>
                     </>
                   )}
@@ -1847,7 +1879,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
                         <td className="p-3 font-mono font-bold text-blue-700">name</td>
                         <td className="p-3 font-mono">String</td>
                         <td className="p-3">Nama Fasilitas Kritis / Fasilitas Umum / Lokasi Shelter</td>
-                        <td className="p-3 font-mono text-slate-500">RSUD Al-Ihsan / GOR Jalak Harupat</td>
+                        <td className="p-3 font-mono text-slate-500">RSUD Hj. Anna Lasmanah / GOR Bambu Runcing</td>
                       </tr>
                       <tr>
                         <td className="p-3 font-mono font-bold text-blue-700">category</td>

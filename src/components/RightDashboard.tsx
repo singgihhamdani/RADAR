@@ -37,12 +37,34 @@ import {
   Zap,
   Ban,
   CheckCircle2,
-  Home
+  Home,
+  CloudRain,
+  Thermometer,
+  ShieldCheck,
+  Navigation,
+  PhoneCall
 } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
-import { AdminFeature, ZonalStatistics, AIRiskAssessment, HazardType, FacilitySubType, RadarInvestResult } from '../types';
+import {
+  AdminFeature,
+  ZonalStatistics,
+  AIRiskAssessment,
+  HazardType,
+  FacilitySubType,
+  RadarInvestResult,
+  WeatherAlertStatus,
+  NearestFacilityInfo,
+} from '../types';
 import { HAZARD_LAYERS } from '../data/hazardLayers';
 import { MOCK_FACILITIES } from '../data/mockFacilities';
+import { DISASTER_INCIDENTS } from '../data/mockDisasterIncidents';
+import { VILLAGE_BUILDING_STATS } from '../data/villageBuildingStatsData';
+import {
+  filterFacilitiesByDistrict,
+  findDistrictBuildingStat,
+  getRegionRecoverySummary,
+  getTopPriorityVillages,
+} from '../utils/spatialHelpers';
 
 interface RightDashboardProps {
   selectedDistrict: AdminFeature | null;
@@ -54,6 +76,10 @@ interface RightDashboardProps {
   onRequestAiAnalysis: () => void;
   onExportData: () => void;
   radarInvestResult?: RadarInvestResult | null;
+  weatherAlert?: WeatherAlertStatus | null;
+  isWeatherLoading?: boolean;
+  nearestFacilities?: NearestFacilityInfo[];
+  onOpenRecoveryIncidents?: (statusFilter?: string, districtName?: string) => void;
 }
 
 const RightDashboardComponent: React.FC<RightDashboardProps> = ({
@@ -66,6 +92,10 @@ const RightDashboardComponent: React.FC<RightDashboardProps> = ({
   onRequestAiAnalysis,
   onExportData,
   radarInvestResult,
+  weatherAlert = null,
+  isWeatherLoading = false,
+  nearestFacilities = [],
+  onOpenRecoveryIncidents,
 }) => {
   const [activeTab, setActiveTab] = useState<'stats' | 'invest' | 'ai'>('stats');
 
@@ -98,17 +128,23 @@ const RightDashboardComponent: React.FC<RightDashboardProps> = ({
       .catch(() => {});
   }, []);
 
-  const currentDistrictName = selectedDistrict?.properties?.name?.replace(/^(kecamatan|desa|kabupaten)\s+/i, '') || '';
-  const currentDistrictBuildingStats = buildingSummary?.districtStats?.[currentDistrictName] || null;
+  const currentDistrictName = selectedDistrict?.properties?.name || '';
+  const currentDistrictBuildingStats = findDistrictBuildingStat(
+    buildingSummary?.districtStats,
+    currentDistrictName
+  );
 
-  // Filter facilities clipped by selected district with useMemo
+  // Filter facilities clipped by selected district (subdistrictName-aware)
   const districtFacilities = useMemo(() => {
-    if (!selectedDistrict) return MOCK_FACILITIES;
-    const selectedName = selectedDistrict.properties.name.toLowerCase().replace(/^(kabupaten|kota)\s+/, '');
-    return MOCK_FACILITIES.filter((fac) => {
-      const facName = fac.districtName.toLowerCase().replace(/^(kabupaten|kota)\s+/, '');
-      return facName.includes(selectedName) || selectedName.includes(facName);
-    });
+    return filterFacilitiesByDistrict(MOCK_FACILITIES, selectedDistrict);
+  }, [selectedDistrict]);
+
+  const recoverySummary = useMemo(() => {
+    return getRegionRecoverySummary(DISASTER_INCIDENTS, selectedDistrict);
+  }, [selectedDistrict]);
+
+  const topPriorityVillages = useMemo(() => {
+    return getTopPriorityVillages(VILLAGE_BUILDING_STATS, selectedDistrict?.properties?.name, 5);
   }, [selectedDistrict]);
 
   const kritisFacilities = useMemo(() => districtFacilities.filter((f) => f.category === 'kritis'), [districtFacilities]);
@@ -158,7 +194,7 @@ const RightDashboardComponent: React.FC<RightDashboardProps> = ({
   const districtName = selectedDistrict
     ? selectedDistrict.properties.name
     : 'Banjarnegara';
-  const totalArea = stats ? stats.totalAreaHa.toLocaleString() : '12,980,500';
+  const totalArea = stats ? stats.totalAreaHa.toLocaleString() : '115,712';
 
   return (
     <aside className="hidden md:flex md:w-80 lg:w-96 bg-white/95 backdrop-blur-md border-l border-slate-200 text-slate-800 flex-col h-[calc(100vh-3.5rem)] shrink-0 z-20 select-none shadow-sm">
@@ -237,8 +273,8 @@ const RightDashboardComponent: React.FC<RightDashboardProps> = ({
               : 'text-slate-500 hover:text-slate-800'
           }`}
         >
-          <Briefcase className="w-3.5 h-3.5 text-emerald-600" />
-          <span>Radar Invest</span>
+          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+          <span>Audit Tapak</span>
           {radarInvestResult && (
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
           )}
@@ -339,6 +375,208 @@ const RightDashboardComponent: React.FC<RightDashboardProps> = ({
                   </div>
                 ))}
               </div>
+            </div>
+
+            {/* Monitoring Cuaca & Status Siaga Preventif */}
+            <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3 shadow-xs">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-100 gap-2">
+                <div>
+                  <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <CloudRain className="w-4 h-4 text-sky-600" />
+                    <span>MONITOR CUACA &amp; SIAGA PREVENTIF</span>
+                  </div>
+                  <p className="text-[10px] text-slate-500 font-mono mt-0.5">
+                    {weatherAlert?.source === 'open-meteo'
+                      ? `Live Open-Meteo • Update ${weatherAlert.updatedAt}`
+                      : 'Prakiraan Curah Hujan 24 Jam'}
+                  </p>
+                </div>
+                {weatherAlert && (
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border shrink-0 ${
+                    weatherAlert.level === 'Siaga Preventif'
+                      ? 'bg-rose-100 text-rose-800 border-rose-300'
+                      : weatherAlert.level === 'Waspada'
+                      ? 'bg-amber-100 text-amber-800 border-amber-300'
+                      : 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                  }`}>
+                    {weatherAlert.level}
+                  </span>
+                )}
+              </div>
+
+              {isWeatherLoading && !weatherAlert ? (
+                <div className="text-[11px] text-slate-500 font-mono py-2">Memuat prakiraan cuaca wilayah...</div>
+              ) : weatherAlert ? (
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-3 gap-1.5 text-center font-mono">
+                    <div className="bg-slate-50 border border-slate-200 rounded-lg p-2">
+                      <div className="text-[9px] text-slate-500 flex items-center justify-center gap-1">
+                        <Thermometer className="w-3 h-3 text-amber-500" />
+                        <span>Suhu</span>
+                      </div>
+                      <div className="text-xs font-bold text-slate-800 mt-0.5">{weatherAlert.currentTempC}°C</div>
+                    </div>
+                    <div className="bg-sky-50 border border-sky-200 rounded-lg p-2">
+                      <div className="text-[9px] text-sky-700">Hujan 24j</div>
+                      <div className="text-xs font-bold text-sky-900 mt-0.5">{weatherAlert.rain24hMm} mm</div>
+                    </div>
+                    <div className="bg-amber-50 border border-amber-200 rounded-lg p-2">
+                      <div className="text-[9px] text-amber-700">Puncak/jam</div>
+                      <div className="text-xs font-bold text-amber-900 mt-0.5">{weatherAlert.maxHourlyRainMm} mm</div>
+                    </div>
+                  </div>
+                  <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-[11px] text-slate-700 leading-relaxed">
+                    <div className="font-bold text-slate-900 mb-0.5">{weatherAlert.label}</div>
+                    <div>{weatherAlert.description}</div>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
+            {/* 3 Shelter & Fasilitas Kritis Terdekat */}
+            {nearestFacilities.length > 0 && (
+              <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5 shadow-xs">
+                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                  <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <Navigation className="w-4 h-4 text-emerald-600" />
+                    <span>3 SHELTER &amp; POSKO TERDEKAT</span>
+                  </div>
+                  <span className="text-[9px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded font-bold">
+                    Respon &amp; Evakuasi
+                  </span>
+                </div>
+                <div className="space-y-1.5">
+                  {nearestFacilities.map((item) => (
+                    <div
+                      key={item.facility.id}
+                      className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] space-y-1"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-bold text-slate-800 leading-snug">{item.facility.name}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 font-mono font-bold text-[10px] shrink-0">
+                          {item.distanceKm} km
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between text-[10px] text-slate-500 font-mono">
+                        <span>{item.facility.subType}</span>
+                        {item.facility.contact && (
+                          <span className="text-emerald-700 font-semibold flex items-center gap-1">
+                            <PhoneCall className="w-2.5 h-2.5" />
+                            {item.facility.contact}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Desa Prioritas Mitigasi & Pemulihan */}
+            {topPriorityVillages.length > 0 && (
+              <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5 shadow-xs">
+                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                  <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <ShieldAlert className="w-4 h-4 text-rose-600" />
+                    <span>DESA PRIORITAS MITIGASI</span>
+                  </div>
+                  <span className="text-[9px] font-mono text-rose-700 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded font-bold">
+                    Tapak Risiko Tinggi
+                  </span>
+                </div>
+                <div className="space-y-1.5">
+                  {topPriorityVillages.map((v, i) => (
+                    <div
+                      key={`${v.desa}-${v.kecamatan}`}
+                      className="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-200 text-[11px]"
+                    >
+                      <div className="min-w-0 pr-2">
+                        <div className="font-bold text-slate-800 truncate">
+                          {i + 1}. Desa {v.desa}
+                        </div>
+                        <div className="text-[10px] text-slate-500 font-mono">
+                          Kec. {v.kecamatan} • {v.totalPopulasi.toLocaleString('id-ID')} jiwa
+                        </div>
+                      </div>
+                      <div className="text-right font-mono shrink-0">
+                        <div className="font-bold text-rose-700">{v.highRiskBuildings.toLocaleString('id-ID')} unit</div>
+                        <div className="text-[9px] text-slate-500">dari {v.totalBuildings.toLocaleString('id-ID')}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Status Pemulihan & Rehabilitasi Wilayah (Pilar Recovery EKRAF Peduli) */}
+            <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3 shadow-xs">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-100 gap-2">
+                <div>
+                  <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-teal-600" />
+                    <span>STATUS PEMULIHAN &amp; REHABILITASI</span>
+                  </div>
+                  <p className="text-[10px] text-slate-500 font-mono mt-0.5">
+                    {selectedDistrict ? `Wilayah: ${districtName}` : 'Kabupaten Banjarnegara (2022–2026)'}
+                  </p>
+                </div>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-teal-50 border border-teal-200 text-teal-800 shrink-0">
+                  {recoverySummary.recoveryProgressPct}% Pulih
+                </span>
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex justify-between text-[10px] font-mono text-slate-600">
+                  <span>Progres Penanganan Kejadian</span>
+                  <span className="font-bold text-slate-800">
+                    {recoverySummary.handledCount}/{recoverySummary.totalIncidents} Tertangani
+                  </span>
+                </div>
+                <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                  <div
+                    className="h-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all"
+                    style={{ width: `${recoverySummary.recoveryProgressPct}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5 text-center font-mono">
+                <div className="bg-rose-50 border border-rose-200 rounded-lg p-2">
+                  <div className="text-[9px] text-rose-700">Butuh Aksi</div>
+                  <div className="text-xs font-bold text-rose-900 mt-0.5">{recoverySummary.activeRecoveryCount}</div>
+                </div>
+                <div className="bg-amber-50 border border-amber-200 rounded-lg p-2">
+                  <div className="text-[9px] text-amber-700">Rumah Rusak</div>
+                  <div className="text-xs font-bold text-amber-900 mt-0.5">
+                    {recoverySummary.totalDamagedHouses.toLocaleString('id-ID')}
+                  </div>
+                </div>
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-2">
+                  <div className="text-[9px] text-blue-700">Pengungsi</div>
+                  <div className="text-xs font-bold text-blue-900 mt-0.5">
+                    {recoverySummary.totalEvacuatedPeople.toLocaleString('id-ID')}
+                  </div>
+                </div>
+              </div>
+
+              {onOpenRecoveryIncidents && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenRecoveryIncidents(
+                      recoverySummary.activeRecoveryCount > 0 ? 'Aktif / Penanganan' : 'all',
+                      selectedDistrict?.properties?.name
+                    )
+                  }
+                  className="w-full py-2 px-3 rounded-lg bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 text-[11px] font-bold font-mono transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span>
+                    {recoverySummary.activeRecoveryCount > 0
+                      ? `Tinjau ${recoverySummary.activeRecoveryCount} Kejadian Butuh Pemulihan →`
+                      : 'Lihat Riwayat Kejadian & Pemulihan →'}
+                  </span>
+                </button>
+              )}
             </div>
 
             {/* Potensi Penduduk Terpapar per Kelas Bahaya (Dasimetrik) */}
@@ -623,19 +861,19 @@ const RightDashboardComponent: React.FC<RightDashboardProps> = ({
             </div>
           </>
         ) : activeTab === 'invest' ? (
-          /* RADAR INVEST ANALYTICS VIEW */
+          /* AUDIT TAPAK ANALYTICS VIEW */
           <div className="space-y-4">
             {radarInvestResult ? (
               <div className="space-y-3">
-                {/* Investment Header Banner */}
+                {/* Audit Tapak Header Banner */}
                 <div className="bg-gradient-to-r from-emerald-50 via-white to-teal-50/50 border border-emerald-200 rounded-xl p-4 space-y-2 shadow-xs">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-800">
-                      <Briefcase className="w-4 h-4 text-emerald-600" />
-                      <span>ANALITIK KELAYAKAN TAPAK</span>
+                      <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                      <span>HASIL AUDIT RISIKO TAPAK</span>
                     </div>
                     <span className="text-[9px] bg-emerald-100 text-emerald-800 border border-emerald-300 px-2 py-0.5 rounded font-mono font-bold">
-                      Evaluasi Risiko Tapak
+                      Preventif &amp; Mitigasi
                     </span>
                   </div>
 
@@ -647,18 +885,28 @@ const RightDashboardComponent: React.FC<RightDashboardProps> = ({
                       <span className="text-emerald-700 font-bold">Y: {radarInvestResult.lat}, X: {radarInvestResult.lng}</span>
                     </div>
                     <div className="bg-white p-2 rounded-lg border border-slate-200 shadow-xs">
-                      <span className="text-[9px] text-slate-500 block">SEKTOR USAHA</span>
-                      <span className="text-slate-800 font-semibold truncate block">{radarInvestResult.sector}</span>
+                      <span className="text-[9px] text-slate-500 block">OBJEK AUDIT</span>
+                      <span className="text-slate-800 font-semibold truncate block" title={radarInvestResult.sector}>{radarInvestResult.sector}</span>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-1.5 text-[10px] text-slate-600 font-mono pt-1">
                     <MapPin className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>{radarInvestResult.villageName}, {radarInvestResult.subdistrictName}, {radarInvestResult.districtName}</span>
+                    <span>{radarInvestResult.villageName}, {radarInvestResult.subdistrictName}</span>
                   </div>
+
+                  {radarInvestResult.villageContext && radarInvestResult.villageContext.totalBuildings > 0 && (
+                    <div className="bg-white/90 border border-emerald-200/80 rounded-lg px-2.5 py-1.5 text-[10px] font-mono flex items-center justify-between">
+                      <span className="text-slate-600">Tapak Bangunan Desa:</span>
+                      <span className="font-bold text-slate-800">
+                        {radarInvestResult.villageContext.totalBuildings.toLocaleString('id-ID')} unit (
+                        <span className="text-rose-700">{radarInvestResult.villageContext.highRiskBuildings.toLocaleString('id-ID')} tinggi</span>)
+                      </span>
+                    </div>
+                  )}
                 </div>
 
-                {/* Status Evaluasi Keamanan Tapak (Menggantikan KKPR) */}
+                {/* Status Evaluasi Keamanan Tapak */}
                 <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3 shadow-xs">
                   <div className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center justify-between">
                     <span>EVALUASI KEAMANAN &amp; RISIKO TAPAK</span>
@@ -691,16 +939,16 @@ const RightDashboardComponent: React.FC<RightDashboardProps> = ({
 
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-                      <span className="text-[10px] text-slate-500 block font-mono">STATUS ZONA LINDUNG</span>
+                      <span className="text-[10px] text-slate-500 block font-mono">STATUS KAWASAN RTRW</span>
                       <span className={`font-bold flex items-center gap-1.5 mt-0.5 ${radarInvestResult.isProtectedZone ? 'text-rose-700' : 'text-emerald-700'}`}>
                         <span className={`w-2 h-2 rounded-full ${radarInvestResult.isProtectedZone ? 'bg-rose-600' : 'bg-emerald-600'}`}></span>
-                        <span>{radarInvestResult.isProtectedZone ? 'Zona Lindung' : 'Zona Budi Daya'}</span>
+                        <span>{radarInvestResult.isProtectedZone ? 'Zona Lindung' : 'Zona Aman / Budi Daya'}</span>
                       </span>
                     </div>
                     <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-                      <span className="text-[10px] text-slate-500 block font-mono">KATEGORI TUTUPAN</span>
-                      <span className="font-bold text-slate-800 truncate block" title={radarInvestResult.zoneCategory}>
-                        {radarInvestResult.zoneCategory}
+                      <span className="text-[10px] text-slate-500 block font-mono">POLA RUANG / ZONA</span>
+                      <span className="font-bold text-slate-800 truncate block" title={radarInvestResult.polaRuangZoneName || radarInvestResult.zoneCategory}>
+                        {radarInvestResult.polaRuangZoneName || radarInvestResult.zoneCategory}
                       </span>
                     </div>
                   </div>
@@ -834,7 +1082,7 @@ const RightDashboardComponent: React.FC<RightDashboardProps> = ({
 
                   <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
                     <div className="bg-emerald-50/70 p-2.5 rounded-xl border border-emerald-200 space-y-1">
-                      <span className="text-slate-500 text-[10px] block font-sans">Dapat Dibangun (Budi Daya)</span>
+                      <span className="text-slate-500 text-[10px] block font-sans">Zona Aman / Layak Fungsi</span>
                       <span className="text-sm font-bold text-emerald-800">{radarInvestResult.areaBreakdown.buildableAreaHa} Ha</span>
                       <span className="text-[9px] text-slate-500 block">
                         ({Math.round((radarInvestResult.areaBreakdown.buildableAreaHa / radarInvestResult.plotAreaHa) * 100)}% dari plot)
@@ -842,7 +1090,7 @@ const RightDashboardComponent: React.FC<RightDashboardProps> = ({
                     </div>
 
                     <div className="bg-rose-50/70 p-2.5 rounded-xl border border-rose-200 space-y-1">
-                      <span className="text-slate-500 text-[10px] block font-sans">Zona Lindung / Buffer</span>
+                      <span className="text-slate-500 text-[10px] block font-sans">Zona Sempadan / Konservasi</span>
                       <span className="text-sm font-bold text-rose-800">{radarInvestResult.areaBreakdown.protectedAreaHa} Ha</span>
                       <span className="text-[9px] text-slate-500 block">
                         ({Math.round((radarInvestResult.areaBreakdown.protectedAreaHa / radarInvestResult.plotAreaHa) * 100)}% dari plot)
@@ -907,11 +1155,11 @@ const RightDashboardComponent: React.FC<RightDashboardProps> = ({
                     <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 space-y-1">
                       <div className="flex items-center justify-between text-[11px] font-bold text-slate-800">
                         <div className="flex items-center gap-1.5">
-                          <Zap className="w-3.5 h-3.5 text-purple-600 shrink-0" />
-                          <span>Sesar Aktif / Gempa Tektonik</span>
+                          <CloudRain className="w-3.5 h-3.5 text-cyan-600 shrink-0" />
+                          <span>Banjir Bandang &amp; Alur Lereng</span>
                         </div>
-                        <span className="px-2 py-0.5 rounded text-[9px] font-mono bg-purple-100 text-purple-800 border border-purple-300 font-semibold">
-                          {radarInvestResult.disasterPotentials?.earthquake || radarInvestResult.hazardPotentials?.find(h => h.hazard.includes('Gempa'))?.risk || 'Rendah'}
+                        <span className="px-2 py-0.5 rounded text-[9px] font-mono bg-cyan-100 text-cyan-800 border border-cyan-300 font-semibold">
+                          {radarInvestResult.disasterPotentials?.flashflood || radarInvestResult.hazardPotentials?.find(h => h.hazard.includes('Bandang'))?.risk || 'Rendah'}
                         </span>
                       </div>
                     </div>
@@ -919,22 +1167,56 @@ const RightDashboardComponent: React.FC<RightDashboardProps> = ({
                     <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 space-y-1">
                       <div className="flex items-center justify-between text-[11px] font-bold text-slate-800">
                         <div className="flex items-center gap-1.5">
-                          <Flame className="w-3.5 h-3.5 text-orange-600 shrink-0" />
-                          <span>Kebakaran Hutan / Lahan (Karhutla)</span>
+                          <Zap className="w-3.5 h-3.5 text-purple-600 shrink-0" />
+                          <span>Gempa Bumi &amp; Likuifaksi</span>
                         </div>
-                        <span className="px-2 py-0.5 rounded text-[9px] font-mono bg-orange-100 text-orange-800 border border-orange-300 font-semibold">
-                          {radarInvestResult.disasterPotentials?.wildfire || radarInvestResult.hazardPotentials?.find(h => h.hazard.includes('Karhutla'))?.risk || 'Nihil'}
+                        <span className="px-2 py-0.5 rounded text-[9px] font-mono bg-purple-100 text-purple-800 border border-purple-300 font-semibold">
+                          {radarInvestResult.disasterPotentials?.earthquake || radarInvestResult.hazardPotentials?.find(h => h.hazard.includes('Gempa'))?.risk || 'Sedang'}
                         </span>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                {/* Rekomendasi Teknis Pengembang */}
+                {/* 3 Shelter & Fasilitas Kritis Terdekat dari Tapak */}
+                {radarInvestResult.nearestFacilities && radarInvestResult.nearestFacilities.length > 0 && (
+                  <div className="bg-white border border-emerald-200 rounded-xl p-4 space-y-3 shadow-xs">
+                    <div className="flex items-center justify-between pb-1 border-b border-emerald-100">
+                      <h4 className="text-xs font-extrabold text-emerald-900 uppercase tracking-wider flex items-center gap-1.5">
+                        <Navigation className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span>SHELTER &amp; POSKO TERDEKAT</span>
+                      </h4>
+                      <span className="text-[9px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded font-bold">
+                        Rujukan Evakuasi
+                      </span>
+                    </div>
+
+                    <div className="space-y-2">
+                      {radarInvestResult.nearestFacilities.map((item) => (
+                        <div key={item.facility.id} className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 space-y-1 text-[11px]">
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="font-bold text-slate-800 leading-snug">{item.facility.name}</span>
+                            <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 font-mono font-bold text-[10px] shrink-0">
+                              {item.distanceKm} km
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between text-[10px] text-slate-500 font-mono">
+                            <span>{item.facility.subType}</span>
+                            {item.facility.contact && (
+                              <span className="text-emerald-700 font-semibold">{item.facility.contact}</span>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Ringkasan Mitigasi & Kesiapsiagaan */}
                 <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3 shadow-xs">
                   <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
                     <FileText className="w-4 h-4 text-emerald-600" />
-                    <span>REKOMENDASI TEKNIS &amp; MITIGASI INVESTOR</span>
+                    <span>RINGKASAN MITIGASI &amp; KESIAPSIAGAAN</span>
                   </h4>
 
                   <ul className="space-y-2">
@@ -946,17 +1228,40 @@ const RightDashboardComponent: React.FC<RightDashboardProps> = ({
                     ))}
                   </ul>
                 </div>
+
+                {/* Rekomendasi Pemulihan & Kontinuitas (Pilar Recovery EKRAF Peduli) */}
+                {radarInvestResult.recoveryRecommendations && radarInvestResult.recoveryRecommendations.length > 0 && (
+                  <div className="bg-white border border-amber-200 rounded-xl p-4 space-y-3 shadow-xs">
+                    <div className="flex items-center justify-between pb-1 border-b border-amber-100">
+                      <h4 className="text-xs font-extrabold text-amber-900 uppercase tracking-wider flex items-center gap-1.5 min-w-0">
+                        <CheckCircle2 className="w-4 h-4 text-amber-600 shrink-0" />
+                        <span className="truncate">PEMULIHAN &amp; KONTINUITAS</span>
+                      </h4>
+                      <span className="text-[9px] font-mono text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded font-bold shrink-0">
+                        Recovery EKRAF
+                      </span>
+                    </div>
+                    <ul className="space-y-2">
+                      {radarInvestResult.recoveryRecommendations.map((item, idx) => (
+                        <li key={idx} className="bg-amber-50/50 p-2.5 rounded-lg border border-amber-200/80 text-[11px] text-slate-800 flex items-start gap-2 leading-relaxed">
+                          <Check className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             ) : (
               /* State when no analysis has been run yet */
               <div className="bg-white border border-slate-200 rounded-xl p-6 text-center space-y-4 shadow-xs">
                 <div className="w-12 h-12 bg-emerald-50 border border-emerald-200 rounded-full flex items-center justify-center mx-auto text-emerald-600">
-                  <Briefcase className="w-6 h-6" />
+                  <ShieldCheck className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">Analitik Radar Invest (Dunia Usaha)</h3>
+                  <h3 className="text-sm font-bold text-slate-900">Audit Risiko &amp; Mitigasi Tapak</h3>
                   <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                    Belum ada analisis koordinat aktif. Buka tab <span className="text-emerald-700 font-bold">&quot;Invest&quot;</span> di panel sebelah kiri untuk memasukkan titik koordinat (X, Y) lokasi rencana pembangunan Anda.
+                    Belum ada audit koordinat aktif. Buka tab <span className="text-emerald-700 font-bold">&quot;Audit Tapak&quot;</span> di panel sebelah kiri untuk mengevaluasi titik koordinat fasilitas, rumah warga, atau shelter.
                   </p>
                 </div>
               </div>

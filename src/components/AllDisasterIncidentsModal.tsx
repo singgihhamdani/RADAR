@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   X,
   Flame,
@@ -15,7 +15,9 @@ import {
   ArrowUpRight
 } from 'lucide-react';
 import { DISASTER_INCIDENTS } from '../data/mockDisasterIncidents';
+import { ADMIN_BOUNDARIES } from '../data/mockAdminBoundaries';
 import { HazardType, DisasterIncident } from '../types';
+import { normalizeRegionName } from '../utils/spatialHelpers';
 
 interface AllDisasterIncidentsModalProps {
   isOpen: boolean;
@@ -23,6 +25,8 @@ interface AllDisasterIncidentsModalProps {
   showAllIncidentsMode: boolean;
   onToggleAllIncidentsMode: () => void;
   onSelectIncidentOnMap: (coords: [number, number], title: string) => void;
+  initialStatusFilter?: string;
+  initialDistrictFilter?: string;
 }
 
 export const AllDisasterIncidentsModal: React.FC<AllDisasterIncidentsModalProps> = ({
@@ -31,10 +35,30 @@ export const AllDisasterIncidentsModal: React.FC<AllDisasterIncidentsModalProps>
   showAllIncidentsMode,
   onToggleAllIncidentsMode,
   onSelectIncidentOnMap,
+  initialStatusFilter = 'all',
+  initialDistrictFilter = 'all',
 }) => {
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [selectedHazardFilter, setSelectedHazardFilter] = useState<string>('all');
   const [selectedYearFilter, setSelectedYearFilter] = useState<string>('all');
+  const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>(initialStatusFilter);
+  const [selectedDistrictFilter, setSelectedDistrictFilter] = useState<string>(initialDistrictFilter);
+
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedStatusFilter(initialStatusFilter || 'all');
+      setSelectedDistrictFilter(initialDistrictFilter ? normalizeRegionName(initialDistrictFilter) : 'all');
+    }
+  }, [isOpen, initialStatusFilter, initialDistrictFilter]);
+
+  const districtOptions = useMemo(() => {
+    return ADMIN_BOUNDARIES.features
+      .map((f) => ({
+        value: normalizeRegionName(f.properties.name),
+        label: f.properties.name,
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, []);
 
   if (!isOpen) return null;
 
@@ -44,7 +68,7 @@ export const AllDisasterIncidentsModal: React.FC<AllDisasterIncidentsModalProps>
       inc.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       inc.locationName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       inc.districtName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      inc.subdistrictName.toLowerCase().includes(searchTerm.toLowerCase());
+      (inc.subdistrictName || '').toLowerCase().includes(searchTerm.toLowerCase());
 
     const matchesHazard =
       selectedHazardFilter === 'all' || inc.hazardType === selectedHazardFilter;
@@ -52,8 +76,21 @@ export const AllDisasterIncidentsModal: React.FC<AllDisasterIncidentsModalProps>
     const matchesYear =
       selectedYearFilter === 'all' || inc.year.toString() === selectedYearFilter;
 
-    return matchesSearch && matchesHazard && matchesYear;
+    const matchesStatus =
+      selectedStatusFilter === 'all' || inc.status === selectedStatusFilter;
+
+    const subClean = normalizeRegionName(inc.subdistrictName || '');
+    const matchesDistrict =
+      selectedDistrictFilter === 'all' ||
+      subClean === selectedDistrictFilter ||
+      subClean.includes(selectedDistrictFilter) ||
+      selectedDistrictFilter.includes(subClean);
+
+    return matchesSearch && matchesHazard && matchesYear && matchesStatus && matchesDistrict;
   });
+
+  const activeRecoveryCount = DISASTER_INCIDENTS.filter((inc) => inc.status !== 'Telah Tertangani').length;
+  const handledCount = DISASTER_INCIDENTS.length - activeRecoveryCount;
 
   // Calculate Aggregates
   const totalIncidents = DISASTER_INCIDENTS.length;
@@ -88,12 +125,15 @@ export const AllDisasterIncidentsModal: React.FC<AllDisasterIncidentsModalProps>
               <Flame className="w-6 h-6 animate-pulse" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-base sm:text-lg font-bold text-slate-900">
-                  Rekapitulasi Kejadian Bencana Keseluruhan
+                  Rekapitulasi Kejadian Bencana &amp; Pemulihan
                 </h2>
                 <span className="px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-800 text-xs font-mono font-bold">
-                  {totalIncidents} Kejadian Terdata
+                  {totalIncidents} Kejadian
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-mono font-bold">
+                  {handledCount}/{totalIncidents} Tertangani
                 </span>
               </div>
               <p className="text-xs text-slate-500">
@@ -188,18 +228,19 @@ export const AllDisasterIncidentsModal: React.FC<AllDisasterIncidentsModalProps>
               />
             </div>
 
-            {/* Filter Jenis Bencana */}
-            <div className="flex items-center gap-2 w-full md:w-auto">
+            {/* Filter Jenis Bencana, Tahun & Status Pemulihan */}
+            <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
               <select
                 value={selectedHazardFilter}
                 onChange={(e) => setSelectedHazardFilter(e.target.value)}
                 className="bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-emerald-500 font-mono"
               >
                 <option value="all">Semua Jenis Bencana</option>
+                <option value="landslide">Tanah Longsor</option>
                 <option value="flood">Banjir Luapan</option>
-                <option value="landslide">Longsor / Tanah Cadas</option>
-                <option value="wildfire">Karhutla / Kebakaran</option>
-                <option value="coastal">Gelombang Pesisir</option>
+                <option value="flashflood">Banjir Bandang</option>
+                <option value="earthquake">Gempa Bumi</option>
+                <option value="liquefaction">Likuifaksi</option>
               </select>
 
               {/* Filter Tahun */}
@@ -208,15 +249,39 @@ export const AllDisasterIncidentsModal: React.FC<AllDisasterIncidentsModalProps>
                 onChange={(e) => setSelectedYearFilter(e.target.value)}
                 className="bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-emerald-500 font-mono"
               >
-                <option value="all">Semua Tahun (2018-2025)</option>
+                <option value="all">Semua Tahun (2022-2026)</option>
+                <option value="2026">2026</option>
                 <option value="2025">2025</option>
                 <option value="2024">2024</option>
                 <option value="2023">2023</option>
                 <option value="2022">2022</option>
-                <option value="2021">2021</option>
-                <option value="2020">2020</option>
-                <option value="2019">2019</option>
-                <option value="2018">2018</option>
+              </select>
+
+              {/* Filter Kecamatan */}
+              <select
+                value={selectedDistrictFilter}
+                onChange={(e) => setSelectedDistrictFilter(e.target.value)}
+                className="bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-emerald-500 font-mono"
+              >
+                <option value="all">Semua Kecamatan</option>
+                {districtOptions.map((d) => (
+                  <option key={d.value} value={d.value}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
+
+              {/* Filter Status Penanganan & Pemulihan */}
+              <select
+                value={selectedStatusFilter}
+                onChange={(e) => setSelectedStatusFilter(e.target.value)}
+                className="bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-emerald-500 font-mono"
+              >
+                <option value="all">Semua Status ({totalIncidents})</option>
+                <option value="Aktif / Penanganan">Aktif / Penanganan ({activeRecoveryCount})</option>
+                <option value="Tanggap Darurat">Tanggap Darurat</option>
+                <option value="Waspada">Waspada</option>
+                <option value="Telah Tertangani">Telah Tertangani ({handledCount})</option>
               </select>
             </div>
           </div>
@@ -238,10 +303,19 @@ export const AllDisasterIncidentsModal: React.FC<AllDisasterIncidentsModalProps>
                   >
                     <div>
                       {/* Top Meta Bar */}
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold border ${badge.bg}`}>
-                          {badge.name}
-                        </span>
+                      <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
+                        <div className="flex items-center gap-1.5">
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold border ${badge.bg}`}>
+                            {badge.name}
+                          </span>
+                          <span className={`px-2 py-0.5 rounded text-[9px] font-mono font-bold border ${
+                            inc.status === 'Telah Tertangani'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-rose-50 text-rose-700 border-rose-200'
+                          }`}>
+                            {inc.status}
+                          </span>
+                        </div>
                         <div className="flex items-center gap-1 text-[10px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
                           <Calendar className="w-3 h-3 text-slate-400" />
                           <span>{inc.date}</span>

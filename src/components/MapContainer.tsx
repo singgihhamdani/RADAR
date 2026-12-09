@@ -37,6 +37,8 @@ import { DISASTER_INCIDENTS } from '../data/mockDisasterIncidents';
 import { MOCK_FACILITIES } from '../data/mockFacilities';
 import { POLA_RUANG_DATA } from '../data/mockPolaRuang';
 import { DESA_BOUNDARIES } from '../data/mockDesaBoundaries';
+import { filterFacilitiesByDistrict } from '../utils/spatialHelpers';
+import { loadPolaRuangFeatures } from '../utils/radarInvestCalculator';
 
 // In-memory cache for spatial impact GeoJSON datasets to avoid repeated fetches
 const geoJsonCache: Record<string, any> = {};
@@ -143,11 +145,11 @@ const MapContainerComponent: React.FC<MapContainerProps> = ({
   const loadedBuildingChunksRef = useRef<Set<string>>(new Set());
 
   const [mouseCoords, setMouseCoords] = useState<{ lat: number; lng: number }>({
-    lat: -6.81482,
-    lng: 107.60851,
+    lat: -7.397,
+    lng: 109.697,
   });
   const [selectedYear, setSelectedYear] = useState<number>(2024);
-  const [basemapStyle, setBasemapStyle] = useState<'google_hybrid' | 'google_satellite' | 'osm' | 'positron' | 'esri_satellite'>('positron');
+  const [basemapStyle, setBasemapStyle] = useState<'esri_light' | 'esri_topo' | 'osm' | 'google_hybrid' | 'google_satellite' | 'esri_satellite'>('esri_light');
   const [showLegend, setShowLegend] = useState<boolean>(typeof window !== 'undefined' ? window.innerWidth > 768 : true);
   const [internalGroupingMode, setInternalGroupingMode] = useState<string>('Kecamatan');
   const groupingMode = controlledGroupingMode || internalGroupingMode;
@@ -163,16 +165,14 @@ const MapContainerComponent: React.FC<MapContainerProps> = ({
   const [isMapLocked, setIsMapLocked] = useState<boolean>(false);
   const [polaRuangGeoJson, setPolaRuangGeoJson] = useState<any>(null);
 
-  // Fetch Full Pola Ruang RTRW GeoJSON (14 authentic zones of Banjarnegara)
+  // Fetch Full Pola Ruang RTRW GeoJSON (14 authentic zones of Banjarnegara) via shared cache
   useEffect(() => {
     if (!showPolaRuang || polaRuangGeoJson) return;
-    fetch('/data/polaRuangGeo.json')
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
-      .then((data) => {
-        setPolaRuangGeoJson(data);
+    loadPolaRuangFeatures()
+      .then((features) => {
+        if (features.length > 0) {
+          setPolaRuangGeoJson({ type: 'FeatureCollection', features });
+        }
       })
       .catch((err) => {
         console.error('Failed to load Pola Ruang GeoJSON:', err);
@@ -184,7 +184,7 @@ const MapContainerComponent: React.FC<MapContainerProps> = ({
     let timer: any = null;
     if (isPlayingTimelapse) {
       timer = setInterval(() => {
-        setSelectedYear((prev) => (prev >= 2025 ? 2018 : prev + 1));
+        setSelectedYear((prev) => (prev >= 2026 ? 2022 : prev + 1));
       }, 1800);
     }
     return () => {
@@ -220,10 +220,10 @@ const MapContainerComponent: React.FC<MapContainerProps> = ({
   useEffect(() => {
     if (!mapRef.current || leafletMap.current) return;
 
-    // West Java center coordinates
+    // Kabupaten Banjarnegara center coordinates
     const map = L.map(mapRef.current, {
-      center: [-6.85, 107.50],
-      zoom: 9,
+      center: [-7.375, 109.68],
+      zoom: 11,
       zoomControl: false,
       attributionControl: false,
     });
@@ -298,7 +298,7 @@ const MapContainerComponent: React.FC<MapContainerProps> = ({
     };
   }, [isPickingOnMap, onMapClickSelect]);
 
-  // Update Basemap Tiles
+  // Update Basemap Tiles (Key-free providers with automatic OSM fallback)
   useEffect(() => {
     if (!leafletMap.current) return;
     const map = leafletMap.current;
@@ -310,33 +310,66 @@ const MapContainerComponent: React.FC<MapContainerProps> = ({
       }
     });
 
-    let url = 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
-    let subdomains: string | string[] = 'abcd';
-    let maxZoom = 19;
+    const addOsmFallback = () => {
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        subdomains: ['a', 'b', 'c'],
+      }).addTo(map);
+    };
+
+    let primaryLayer: L.TileLayer;
+    let referenceLayer: L.TileLayer | null = null;
 
     if (basemapStyle === 'google_satellite') {
-      url = 'https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}';
-      subdomains = ['mt0', 'mt1', 'mt2', 'mt3'];
-      maxZoom = 20;
+      primaryLayer = L.tileLayer('https://{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+        maxZoom: 20,
+        subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+      });
     } else if (basemapStyle === 'google_hybrid') {
-      url = 'https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}';
-      subdomains = ['mt0', 'mt1', 'mt2', 'mt3'];
-      maxZoom = 20;
+      primaryLayer = L.tileLayer('https://{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+        maxZoom: 20,
+        subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+      });
     } else if (basemapStyle === 'osm') {
-      url = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-      subdomains = ['a', 'b', 'c'];
-      maxZoom = 19;
+      primaryLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        subdomains: ['a', 'b', 'c'],
+      });
     } else if (basemapStyle === 'esri_satellite') {
-      url = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
-      subdomains = 'abcd';
-      maxZoom = 19;
-    } else if (basemapStyle === 'positron') {
-      url = 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
-      subdomains = 'abcd';
-      maxZoom = 19;
+      primaryLayer = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        { maxNativeZoom: 18, maxZoom: 19 }
+      );
+    } else if (basemapStyle === 'esri_topo') {
+      primaryLayer = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+        { maxNativeZoom: 18, maxZoom: 19 }
+      );
+    } else {
+      // Default: Esri Light Gray Canvas (free, no API key, clean light background for hazard layers)
+      primaryLayer = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+        { maxNativeZoom: 16, maxZoom: 19 }
+      );
+      referenceLayer = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+        { maxNativeZoom: 16, maxZoom: 19, pane: 'overlayPane' }
+      );
     }
 
-    L.tileLayer(url, { maxZoom, subdomains }).addTo(map);
+    let fallbackTriggered = false;
+    primaryLayer.on('tileerror', () => {
+      if (fallbackTriggered || basemapStyle === 'osm') return;
+      fallbackTriggered = true;
+      if (map.hasLayer(primaryLayer)) map.removeLayer(primaryLayer);
+      if (referenceLayer && map.hasLayer(referenceLayer)) map.removeLayer(referenceLayer);
+      addOsmFallback();
+    });
+
+    primaryLayer.addTo(map);
+    if (referenceLayer) {
+      referenceLayer.addTo(map);
+    }
   }, [basemapStyle]);
 
   // Render Admin Vector Layer (Kecamatan - 20 Subdistricts)
@@ -1186,18 +1219,11 @@ const MapContainerComponent: React.FC<MapContainerProps> = ({
 
     const layerGroup = L.layerGroup();
 
-    const filteredFacilities = MOCK_FACILITIES.filter((fac) => {
+    const districtFiltered = filterFacilitiesByDistrict(MOCK_FACILITIES, selectedDistrict);
+    const filteredFacilities = districtFiltered.filter((fac) => {
       const categoryMatch = selectedFacilityCategories.includes(fac.category);
       const subTypeMatch = selectedFacilitySubTypes.includes(fac.subType);
-
-      let districtMatch = true;
-      if (selectedDistrict) {
-        const districtName = selectedDistrict.properties.name.toLowerCase().replace(/^(kabupaten|kota)\s+/, '');
-        const facDistrictName = fac.districtName.toLowerCase().replace(/^(kabupaten|kota)\s+/, '');
-        districtMatch = facDistrictName.includes(districtName) || districtName.includes(facDistrictName);
-      }
-
-      return categoryMatch && subTypeMatch && districtMatch;
+      return categoryMatch && subTypeMatch;
     });
 
     const subTypeSvgIcons: Record<FacilitySubType, string> = {
@@ -1362,7 +1388,7 @@ const MapContainerComponent: React.FC<MapContainerProps> = ({
 
     const popupContent = `
       <div class="p-2 text-slate-800 font-sans max-w-xs space-y-1.5 bg-white/95 rounded-xl border border-slate-200 shadow-xl backdrop-blur">
-        <div class="text-[10px] text-emerald-700 font-mono font-bold uppercase">EVALUASI RISIKO TAPAK</div>
+        <div class="text-[10px] text-emerald-700 font-mono font-bold uppercase">HASIL AUDIT RISIKO TAPAK</div>
         <div class="font-bold text-xs text-slate-900">${projectName}</div>
         <div class="text-[10px] text-slate-600 font-mono">${villageName}, ${districtName}</div>
         <div class="text-[10px] text-slate-500 font-mono">X: ${lng}, Y: ${lat} • ${plotAreaHa} Ha</div>
@@ -1370,8 +1396,8 @@ const MapContainerComponent: React.FC<MapContainerProps> = ({
           ${feasibilityStatus}
         </div>
         <div class="text-[10px] text-slate-600 font-mono pt-1 border-t border-slate-100">
-          Budi Daya: <b class="text-emerald-700">${areaBreakdown.buildableAreaHa} Ha</b> |
-          Lindung: <b class="text-rose-700">${areaBreakdown.protectedAreaHa} Ha</b>
+          Aman: <b class="text-emerald-700">${areaBreakdown.buildableAreaHa} Ha</b> |
+          Konservasi: <b class="text-rose-700">${areaBreakdown.protectedAreaHa} Ha</b>
         </div>
       </div>
     `;
@@ -1527,8 +1553,8 @@ const MapContainerComponent: React.FC<MapContainerProps> = ({
         }
       } else if (layer.type === 'geotiff' || layer.type === 'tif' || layer.type === 'tiff') {
         const bounds: L.LatLngBoundsExpression = [
-          [-7.3500, 106.4000],
-          [-6.3000, 107.9500]
+          [-7.5408, 109.3613],
+          [-7.1622, 109.9178]
         ];
 
         const isKelas = layer.category === 'kelas_bahaya';
@@ -1574,8 +1600,8 @@ const MapContainerComponent: React.FC<MapContainerProps> = ({
         <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[1000] bg-amber-50 border-2 border-amber-400 rounded-2xl px-5 py-3 shadow-xl flex items-center gap-4 backdrop-blur-md animate-pulse">
           <div className="w-3.5 h-3.5 rounded-full bg-amber-500 animate-ping shrink-0" />
           <div className="text-xs font-sans">
-            <span className="font-extrabold text-amber-900 block text-xs tracking-wider">MODE PILIH KOORDINAT TAPAK</span>
-            <span className="text-amber-800 text-[11px]">Klik di mana saja pada peta untuk menentukan lokasi proyek usaha</span>
+            <span className="font-extrabold text-amber-900 block text-xs tracking-wider">MODE PILIH KOORDINAT AUDIT TAPAK</span>
+            <span className="text-amber-800 text-[11px]">Klik di mana saja pada peta untuk mengaudit risiko &amp; mitigasi tapak</span>
           </div>
           <button
             onClick={onCancelPickOnMap}
@@ -1607,11 +1633,12 @@ const MapContainerComponent: React.FC<MapContainerProps> = ({
               className="bg-transparent text-slate-800 text-[11px] sm:text-xs rounded-xl pl-6 sm:pl-7 pr-5 sm:pr-6 py-0.5 sm:py-1 focus:outline-none font-bold cursor-pointer appearance-none border-0 max-w-[80px] sm:max-w-none truncate"
               title="Pilih Gaya Peta Dasaran (Basemap)"
             >
-              <option value="positron">Positron</option>
+              <option value="esri_light">Light Canvas</option>
+              <option value="esri_topo">Topografi</option>
+              <option value="osm">OSM</option>
               <option value="google_hybrid">Satellite</option>
               <option value="google_satellite">Satellite Pure</option>
-              <option value="osm">OSM</option>
-              <option value="esri_satellite">Esri</option>
+              <option value="esri_satellite">Esri Imagery</option>
             </select>
             <ChevronDown className="w-3 h-3 text-slate-400 absolute right-1 sm:right-1.5 pointer-events-none" />
           </div>
@@ -1626,7 +1653,7 @@ const MapContainerComponent: React.FC<MapContainerProps> = ({
               className="bg-transparent text-slate-800 text-[11px] sm:text-xs rounded-xl pl-1.5 sm:pl-2 pr-5 sm:pr-6 py-0.5 sm:py-1 focus:outline-none font-bold cursor-pointer appearance-none border-0 max-w-[115px] sm:max-w-none truncate"
               title="Kelompokkan Batas Wilayah Peta"
             >
-              <option value="Kecamatan">Kecamatan (20)</option>
+              <option value="Kecamatan">Kecamatan (18)</option>
               <option value="Desa">Batas Desa (276)</option>
               <option value="Kecamatan & Desa">Gabungan</option>
               <option value="DAS" disabled className="text-slate-400">DAS (Segera)</option>
@@ -1850,19 +1877,19 @@ const MapContainerComponent: React.FC<MapContainerProps> = ({
 
             {/* Compact Slider */}
             <div className="flex items-center gap-1.5 px-1 shrink-0 w-36 sm:w-44 font-mono">
-              <span className="text-[9px] font-bold text-slate-400 shrink-0">2018</span>
+              <span className="text-[9px] font-bold text-slate-400 shrink-0">2022</span>
               <div className="flex-1 flex flex-col justify-center">
                 <input
                   type="range"
-                  min="2018"
-                  max="2025"
+                  min="2022"
+                  max="2026"
                   step="1"
                   value={selectedYear}
                   onChange={(e) => setSelectedYear(parseInt(e.target.value))}
                   className="custom-slider w-full cursor-pointer"
                 />
                 <div className="flex justify-between items-center px-1 mt-0.5 text-[7px] font-mono text-slate-400">
-                  {[2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025].map((yr) => (
+                  {[2022, 2023, 2024, 2025, 2026].map((yr) => (
                     <button
                       key={yr}
                       onClick={() => setSelectedYear(yr)}
@@ -1876,7 +1903,7 @@ const MapContainerComponent: React.FC<MapContainerProps> = ({
                   ))}
                 </div>
               </div>
-              <span className="text-[9px] font-bold text-slate-400 shrink-0">2025</span>
+              <span className="text-[9px] font-bold text-slate-400 shrink-0">2026</span>
             </div>
 
             <div className="h-4 w-px bg-slate-200 mx-0.5 hidden sm:block" />
@@ -1905,7 +1932,7 @@ const MapContainerComponent: React.FC<MapContainerProps> = ({
                   ? 'bg-rose-50 border-rose-300 text-rose-800 font-bold shadow-xs'
                   : 'bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900'
               }`}
-              title="Tampilkan / Sembunyikan Semua Kejadian Bencana (2018-2025)"
+              title="Tampilkan / Sembunyikan Semua Kejadian Bencana (2022-2026)"
             >
               <Flame className={`w-3.5 h-3.5 ${showAllIncidentsMode ? 'text-orange-600 animate-pulse' : 'text-rose-600'}`} />
               <span className="text-[10px]">Semua ({DISASTER_INCIDENTS.length})</span>

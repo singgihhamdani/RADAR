@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useTransition } from 'react';
+import React, { useState, useEffect, useTransition, useMemo } from 'react';
 import { Header } from './components/Header';
 import { LeftSidebar } from './components/LeftSidebar';
 import { MapContainer } from './components/MapContainer';
@@ -19,8 +19,22 @@ import { TopLoadingBar } from './components/TopLoadingBar';
 
 import { ADMIN_BOUNDARIES } from './data/mockAdminBoundaries';
 import { DESA_BOUNDARIES } from './data/mockDesaBoundaries';
-import { AdminFeature, HazardType, ZonalStatistics, AIRiskAssessment, FacilityCategory, FacilitySubType, RadarInvestInput, RadarInvestResult, ChatMessage } from './types';
-import { calculateRadarInvest } from './utils/radarInvestCalculator';
+import { MOCK_FACILITIES } from './data/mockFacilities';
+import {
+  AdminFeature,
+  HazardType,
+  ZonalStatistics,
+  AIRiskAssessment,
+  FacilityCategory,
+  FacilitySubType,
+  RadarInvestInput,
+  RadarInvestResult,
+  ChatMessage,
+  WeatherAlertStatus,
+} from './types';
+import { calculateRadarInvest, loadPolaRuangFeatures } from './utils/radarInvestCalculator';
+import { fetchWeatherAlertStatus } from './utils/weatherMonitoring';
+import { findNearestFacilities, getFeatureCentroidLatLng } from './utils/spatialHelpers';
 import { getDesaImpact, getKecamatanImpact, getKabupatenImpact, hasRealImpactData } from './data/impactData';
 
 
@@ -198,10 +212,63 @@ export default function App() {
   const [radarInvestResult, setRadarInvestResult] = useState<RadarInvestResult | null>(null);
   const [isPickingOnMap, setIsPickingOnMap] = useState<boolean>(false);
   const [pickedLocation, setPickedLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [weatherAlert, setWeatherAlert] = useState<WeatherAlertStatus | null>(null);
+  const [isWeatherLoading, setIsWeatherLoading] = useState<boolean>(false);
 
-  const handleRunRadarInvest = (input: RadarInvestInput) => {
-    const result = calculateRadarInvest(input);
-    setRadarInvestResult(result);
+  const activeRegionCenter = useMemo(() => {
+    if (selectedVillage) {
+      const desaFeature = DESA_BOUNDARIES.features.find(
+        (f: any) => f.properties.name.toLowerCase() === selectedVillage.toLowerCase()
+      ) as AdminFeature | undefined;
+      if (desaFeature) {
+        return getFeatureCentroidLatLng(desaFeature);
+      }
+    }
+    return getFeatureCentroidLatLng(selectedDistrict);
+  }, [selectedDistrict, selectedVillage]);
+
+  const nearestFacilities = useMemo(() => {
+    return findNearestFacilities(activeRegionCenter.lat, activeRegionCenter.lng, MOCK_FACILITIES, 3);
+  }, [activeRegionCenter]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const label = selectedVillage
+      ? selectedVillage
+      : selectedDistrict?.properties?.name || 'Kabupaten Banjarnegara';
+    const dominantRisk = stats?.dominantRiskClass || 'Sedang';
+
+    setIsWeatherLoading(true);
+    fetchWeatherAlertStatus(
+      activeRegionCenter.lat,
+      activeRegionCenter.lng,
+      label,
+      dominantRisk,
+      selectedHazard
+    )
+      .then((res) => {
+        if (!cancelled) setWeatherAlert(res);
+      })
+      .finally(() => {
+        if (!cancelled) setIsWeatherLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeRegionCenter, selectedDistrict, selectedVillage, selectedHazard, stats?.dominantRiskClass]);
+
+  const handleRunRadarInvest = async (input: RadarInvestInput) => {
+    // Immediate computation for zero perceived latency
+    const initialResult = calculateRadarInvest(input);
+    setRadarInvestResult(initialResult);
+
+    // Enrich with exact Pola Ruang RTRW intersection once polygons are loaded
+    const prFeatures = await loadPolaRuangFeatures();
+    if (prFeatures.length > 0) {
+      const enriched = calculateRadarInvest(input, prFeatures);
+      setRadarInvestResult(enriched);
+    }
   };
 
   const handleSelectMapPoint = (lat: number, lng: number) => {
@@ -217,6 +284,14 @@ export default function App() {
   const [isDataGuideOpen, setIsDataGuideOpen] = useState<boolean>(false);
   const [showAllIncidentsMode, setShowAllIncidentsMode] = useState<boolean>(false);
   const [isAllIncidentsModalOpen, setIsAllIncidentsModalOpen] = useState<boolean>(false);
+  const [incidentsInitialStatusFilter, setIncidentsInitialStatusFilter] = useState<string>('all');
+  const [incidentsInitialDistrictFilter, setIncidentsInitialDistrictFilter] = useState<string>('all');
+
+  const handleOpenRecoveryIncidents = (statusFilter: string = 'all', districtName?: string) => {
+    setIncidentsInitialStatusFilter(statusFilter);
+    setIncidentsInitialDistrictFilter(districtName || 'all');
+    setIsAllIncidentsModalOpen(true);
+  };
   const [isMaximizedChatOpen, setIsMaximizedChatOpen] = useState<boolean>(false);
   const [focusedCoords, setFocusedCoords] = useState<[number, number] | null>(null);
 
@@ -249,16 +324,39 @@ export default function App() {
 
     try {
       const activeContext = {
-        districtName: selectedDistrict?.properties?.name || 'Kabupaten Banjarnegara',
+        districtName: selectedVillage
+          ? `${selectedVillage} (${selectedDistrict?.properties?.name || 'Banjarnegara'})`
+          : selectedDistrict?.properties?.name || 'Kabupaten Banjarnegara',
         provinceName: selectedDistrict?.properties?.province || 'Jawa Tengah',
         hazardType: selectedHazard,
         stats: stats ? {
           highRiskHa: stats.highRiskHa,
           mediumRiskHa: stats.mediumRiskHa,
           lowRiskHa: stats.lowRiskHa,
+          affectedPopulation: stats.affectedPopulation,
           riskCategory: stats.riskCategory,
           totalAreaHa: stats.totalAreaHa,
-        } : null
+        } : null,
+        weatherAlert: weatherAlert ? {
+          level: weatherAlert.level,
+          rain24hMm: weatherAlert.rain24hMm,
+          maxHourlyRainMm: weatherAlert.maxHourlyRainMm,
+          currentTempC: weatherAlert.currentTempC,
+        } : null,
+        nearestFacilities: nearestFacilities.map((n) => ({
+          name: n.facility.name,
+          subType: n.facility.subType,
+          distanceKm: n.distanceKm,
+          contact: n.facility.contact,
+        })),
+        auditTapak: radarInvestResult ? {
+          projectName: radarInvestResult.projectName,
+          villageName: radarInvestResult.villageName,
+          districtName: radarInvestResult.districtName,
+          safetyScore: radarInvestResult.safetyScore,
+          feasibilityStatus: radarInvestResult.feasibilityStatus,
+          zoneCategory: radarInvestResult.zoneCategory,
+        } : null,
       };
 
       const res = await fetch('/api/chat-ai', {
@@ -350,6 +448,14 @@ Berdasarkan data spasial Pola Ruang RTRW dan analisis tutupan lahan Kabupaten Ba
           const schools = stats?.schoolsExposed || 14;
           const bridges = stats?.bridgesExposed || 6;
 
+          const weatherInfo = weatherAlert
+            ? `\n\n---\n\n#### 🌧️ 5. Monitoring Cuaca & Siaga Preventif\n- **Status:** **${weatherAlert.level}** (Suhu ${weatherAlert.currentTempC}°C, prakiraan hujan 24 jam **${weatherAlert.rain24hMm} mm**, puncak **${weatherAlert.maxHourlyRainMm} mm/jam**). ${weatherAlert.description}`
+            : '';
+
+          const shelterInfo = nearestFacilities.length > 0
+            ? `\n\n#### 🏥 6. 3 Shelter & Posko Terdekat\n${nearestFacilities.map((n, idx) => `${idx + 1}. **${n.facility.name}** (${n.facility.subType}) — **${n.distanceKm} km**${n.facility.contact ? ` • Telp: ${n.facility.contact}` : ''}`).join('\n')}`
+            : '';
+
           aiText = `### 🛡️ Laporan Analisis Potensi Bencana Spasial — ${distName}
 
 Berikut adalah analisis komprehensif tingkat risiko ancaman **${hazardLabel.toUpperCase()}** berdasarkan data raster 30-meter Google Earth Engine (GEE) & pemetaan spasial BPBD Kabupaten Banjarnegara.
@@ -390,7 +496,7 @@ Berikut adalah analisis komprehensif tingkat risiko ancaman **${hazardLabel.toUp
 | :--- | :--- | :--- |
 | **Kesiapsiagaan** | Aktivasi Posko Siaga Bencana Desa & Jalur Evakuasi | Tim Kencana Desa ${distName} |
 | **Struktur Fisik** | Pembuatan drainase lereng & penanaman akar wangi (vetiver) | BPBD & Dinas PU Banjarnegara |
-| **Kontak Darurat** | **Posko Mako BPBD Banjarnegara**: (0286) 592881 / WA: **0812-2630-111** | Call Center 119 ext.8 |`;
+| **Kontak Darurat** | **Posko Mako BPBD Banjarnegara**: (0286) 592881 / WA: **0812-2630-111** | Call Center 119 ext.8 |${weatherInfo}${shelterInfo}`;
         }
       }
 
@@ -424,7 +530,8 @@ Berikut adalah analisis komprehensif tingkat risiko ancaman **${hazardLabel.toUp
   const fetchUploadedLayers = async () => {
     try {
       const res = await fetch('/api/uploaded-layers');
-      if (res.ok) {
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.includes('application/json')) {
         const data = await res.json();
         setUploadedLayers(data.layers || []);
       }
@@ -891,15 +998,10 @@ Berikut adalah analisis komprehensif tingkat risiko ancaman **${hazardLabel.toUp
       console.error(e);
     }
     setIsAdminLoggedIn(false);
-    setShowPolaRuang(false);
     navigateTo('/');
   };
 
   const handleTogglePolaRuang = () => {
-    if (!isAdminLoggedIn) {
-      setIsPolaRuangAuthModalOpen(true);
-      return;
-    }
     setShowPolaRuang((prev) => !prev);
   };
 
@@ -973,7 +1075,7 @@ Berikut adalah analisis komprehensif tingkat risiko ancaman **${hazardLabel.toUp
             onChangeOpacity={setOpacity}
             showAdminBoundaries={showAdminBoundaries}
             onToggleAdminBoundaries={() => setShowAdminBoundaries(!showAdminBoundaries)}
-            showPolaRuang={showPolaRuang && isAdminLoggedIn}
+            showPolaRuang={showPolaRuang}
             onTogglePolaRuang={handleTogglePolaRuang}
             isAdminLoggedIn={isAdminLoggedIn}
             onRequireLogin={() => setIsPolaRuangAuthModalOpen(true)}
@@ -1030,7 +1132,7 @@ Berikut adalah analisis komprehensif tingkat risiko ancaman **${hazardLabel.toUp
           onChangeHazardRenderMode={setHazardRenderMode}
           opacity={opacity}
           showAdminBoundaries={showAdminBoundaries}
-          showPolaRuang={showPolaRuang && isAdminLoggedIn}
+          showPolaRuang={showPolaRuang}
           showIncidents={showIncidents}
           onToggleIncidents={() => setShowIncidents(!showIncidents)}
           selectedIncidentHazards={selectedIncidentHazards}
@@ -1049,7 +1151,11 @@ Berikut adalah analisis komprehensif tingkat risiko ancaman **${hazardLabel.toUp
           onCancelPickOnMap={() => setIsPickingOnMap(false)}
           showAllIncidentsMode={showAllIncidentsMode}
           onToggleAllIncidentsMode={() => setShowAllIncidentsMode(!showAllIncidentsMode)}
-          onOpenAllIncidentsModal={() => setIsAllIncidentsModalOpen(true)}
+          onOpenAllIncidentsModal={() => {
+            setIncidentsInitialStatusFilter('all');
+            setIncidentsInitialDistrictFilter(selectedDistrict?.properties?.name || 'all');
+            setIsAllIncidentsModalOpen(true);
+          }}
           focusedCoords={focusedCoords}
           customUploadedLayers={uploadedLayers}
           groupingMode={groupingMode}
@@ -1070,6 +1176,10 @@ Berikut adalah analisis komprehensif tingkat risiko ancaman **${hazardLabel.toUp
             onRequestAiAnalysis={handleRequestAiAnalysis}
             onExportData={handleExportData}
             radarInvestResult={radarInvestResult}
+            weatherAlert={weatherAlert}
+            isWeatherLoading={isWeatherLoading}
+            nearestFacilities={nearestFacilities}
+            onOpenRecoveryIncidents={handleOpenRecoveryIncidents}
           />
         )}
       </div>
@@ -1088,7 +1198,10 @@ Berikut adalah analisis komprehensif tingkat risiko ancaman **${hazardLabel.toUp
           onRequestAiAnalysis={handleRequestAiAnalysis}
           onExportData={handleExportData}
           radarInvestResult={radarInvestResult}
+          weatherAlert={weatherAlert}
+          nearestFacilities={nearestFacilities}
           onOpenChatModal={() => setIsMaximizedChatOpen(true)}
+          onOpenRecoveryIncidents={handleOpenRecoveryIncidents}
         />
       )}
 
@@ -1135,6 +1248,8 @@ Berikut adalah analisis komprehensif tingkat risiko ancaman **${hazardLabel.toUp
         onClose={() => setIsAllIncidentsModalOpen(false)}
         showAllIncidentsMode={showAllIncidentsMode}
         onToggleAllIncidentsMode={() => setShowAllIncidentsMode(!showAllIncidentsMode)}
+        initialStatusFilter={incidentsInitialStatusFilter}
+        initialDistrictFilter={incidentsInitialDistrictFilter}
         onSelectIncidentOnMap={(coords) => {
           setFocusedCoords(coords);
           setShowIncidents(true);

@@ -23,14 +23,17 @@ export default async function handler(req: any, res: any) {
       districtName = 'Kabupaten Banjarnegara',
       provinceName = 'Jawa Tengah',
       hazardType = 'landslide',
-      stats = null
+      stats = null,
+      weatherAlert = null,
+      nearestFacilities = null,
+      auditTapak = null,
     } = activeContext;
 
     const lastUserMsg = messages.length > 0 ? messages[messages.length - 1].text : '';
     const villageStat = findVillageBuildingStat(lastUserMsg);
 
     if (!qwenApiKey) {
-      const reply = generateRichDisasterMarkdownReport(lastUserMsg, districtName, hazardType, stats, villageStat);
+      const reply = generateRichDisasterMarkdownReport(lastUserMsg, districtName, hazardType, stats, villageStat, activeContext);
       return res.status(200).json({ success: true, text: reply, provider: 'Knowledge Engine Local (Markdown Table Supported)' });
     }
 
@@ -62,7 +65,10 @@ ATURAN UTAMA & DOMAIN GUARDRAILS:
 DATA KONTEKS SPASIAL AKTIF DI PETA SAAT INI:
 - Wilayah Terpilih: ${districtName}, ${provinceName}
 - Jenis Ancaman Aktif: ${hazardType.toUpperCase()}
-- Ringkasan Statistik Spasial Terkini: ${stats ? JSON.stringify(stats) : 'Seluruh Kabupaten Banjarnegara'}`;
+- Ringkasan Statistik Spasial Terkini: ${stats ? JSON.stringify(stats) : 'Seluruh Kabupaten Banjarnegara'}
+- Status Cuaca & Siaga Preventif: ${weatherAlert ? JSON.stringify(weatherAlert) : 'Tidak tersedia'}
+- 3 Shelter & Fasilitas Kritis Terdekat: ${nearestFacilities ? JSON.stringify(nearestFacilities) : 'Tidak tersedia'}
+- Hasil Audit Tapak Aktif: ${auditTapak ? JSON.stringify(auditTapak) : 'Tidak ada audit tapak aktif'}`;
 
     const formattedMessages = [
       { role: 'system', content: systemPrompt },
@@ -85,7 +91,9 @@ DATA KONTEKS SPASIAL AKTIF DI PETA SAAT INI:
     });
 
     const data: any = await apiResponse.json();
-    const replyText = data.choices?.[0]?.message?.content || generateRichDisasterMarkdownReport(lastUserMsg, districtName, hazardType, stats, villageStat);
+    const replyText =
+      data.choices?.[0]?.message?.content ||
+      generateRichDisasterMarkdownReport(lastUserMsg, districtName, hazardType, stats, villageStat, activeContext);
 
     return res.status(200).json({ success: true, text: replyText });
   } catch (err: any) {
@@ -116,7 +124,7 @@ function findVillageBuildingStat(query: string): VillageBuildingStat | null {
   return null;
 }
 
-function generateRichDisasterMarkdownReport(query: string, districtName: string, hazardType: string, stats: any, villageStat: VillageBuildingStat | null): string {
+function generateRichDisasterMarkdownReport(query: string, districtName: string, hazardType: string, stats: any, villageStat: VillageBuildingStat | null, activeContext?: any): string {
   const q = (query || '').toLowerCase().trim();
 
   // 1. Check for off-topic queries
@@ -236,6 +244,14 @@ Berdasarkan data spasial Pola Ruang RTRW dan analisis tutupan lahan Kabupaten Ba
   const schools = stats?.schoolsExposed || 14;
   const bridges = stats?.bridgesExposed || 6;
 
+  const weatherSection = activeContext?.weatherAlert
+    ? `\n\n---\n\n#### 🌧️ 5. Monitoring Cuaca & Siaga Preventif\n- **Status Cuaca:** **${activeContext.weatherAlert.level}** (Suhu ${activeContext.weatherAlert.currentTempC}°C, prakiraan hujan 24 jam **${activeContext.weatherAlert.rain24hMm} mm**, puncak **${activeContext.weatherAlert.maxHourlyRainMm} mm/jam**).`
+    : '';
+
+  const shelterSection = Array.isArray(activeContext?.nearestFacilities) && activeContext.nearestFacilities.length > 0
+    ? `\n\n#### 🏥 6. Shelter & Posko Terdekat\n${activeContext.nearestFacilities.map((f: any, idx: number) => `${idx + 1}. **${f.name}** (${f.subType}) — **${f.distanceKm} km**${f.contact ? ` • Telp: ${f.contact}` : ''}`).join('\n')}`
+    : '';
+
   return `### 🛡️ Laporan Analisis Potensi Bencana Spasial — ${districtName}
 
 Berikut adalah analisis komprehensif tingkat risiko ancaman **${hazardName.toUpperCase()}** berdasarkan data raster 30-meter Google Earth Engine (GEE) & pemetaan spasial BPBD Kabupaten Banjarnegara.
@@ -276,5 +292,5 @@ Berikut adalah analisis komprehensif tingkat risiko ancaman **${hazardName.toUpp
 | :--- | :--- | :--- |
 | **Kesiapsiagaan** | Aktivasi Posko Siaga Bencana Desa & Jalur Evakuasi | Tim Kencana Desa ${districtName} |
 | **Struktur Fisik** | Pembuatan drainase lereng & penanaman akar wangi (vetiver) | BPBD & Dinas PU Banjarnegara |
-| **Kontak Darurat** | **Posko Mako BPBD Banjarnegara**: (0286) 592881 / WA: **0812-2630-111** | Call Center 119 ext.8 |`;
+| **Kontak Darurat** | **Posko Mako BPBD Banjarnegara**: (0286) 592881 / WA: **0812-2630-111** | Call Center 119 ext.8 |${weatherSection}${shelterSection}`;
 }

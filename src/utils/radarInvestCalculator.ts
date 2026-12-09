@@ -1,156 +1,275 @@
-import { RadarInvestInput, RadarInvestResult } from '../types';
+import { booleanPointInPolygon, point } from '@turf/turf';
+import {
+  PolaRuangFeature,
+  RadarInvestInput,
+  RadarInvestResult,
+} from '../types';
 import { ADMIN_BOUNDARIES } from '../data/mockAdminBoundaries';
+import { DESA_BOUNDARIES } from '../data/mockDesaBoundaries';
+import { MOCK_FACILITIES } from '../data/mockFacilities';
+import { VILLAGE_BUILDING_STATS } from '../data/villageBuildingStatsData';
+import { getDesaImpact } from '../data/impactData';
+import { findNearestFacilities, normalizeRegionName } from './spatialHelpers';
 
-export function calculateRadarInvest(input: RadarInvestInput): RadarInvestResult {
+let cachedPolaRuangFeatures: PolaRuangFeature[] | null = null;
+let polaRuangFetchPromise: Promise<PolaRuangFeature[]> | null = null;
+
+/**
+ * Lazily load and cache official Banjarnegara Pola Ruang RTRW polygons once per session.
+ */
+export async function loadPolaRuangFeatures(): Promise<PolaRuangFeature[]> {
+  if (cachedPolaRuangFeatures) return cachedPolaRuangFeatures;
+  if (!polaRuangFetchPromise) {
+    polaRuangFetchPromise = fetch('/data/polaRuangGeo.json')
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((geo) => {
+        const features = Array.isArray(geo?.features) ? (geo.features as PolaRuangFeature[]) : [];
+        cachedPolaRuangFeatures = features;
+        return features;
+      })
+      .catch(() => {
+        polaRuangFetchPromise = null;
+        return [];
+      });
+  }
+  return polaRuangFetchPromise;
+}
+
+export function calculateRadarInvest(
+  input: RadarInvestInput,
+  polaRuangFeatures?: PolaRuangFeature[]
+): RadarInvestResult {
   const { lat, lng, plotAreaHa, sector, projectName } = input;
+  const pt = point([lng, lat]);
 
-  // 1. Determine administrative district in Banjarnegara
+  // 1. Exact Point-in-Polygon matching against 276 Desa & 20 Kecamatan boundaries
   let matchedDistrictName = 'Kecamatan Banjarnegara';
   let matchedSubdistrict = 'Kecamatan Banjarnegara';
-  let matchedVillage = 'Kutabanjarnegara';
+  let matchedVillage = 'Desa Kutabanjarnegara';
 
-  // Check against ADMIN_BOUNDARIES (GeoJSON bounding polygons)
-  for (const feature of ADMIN_BOUNDARIES.features) {
-    let coords = feature.geometry.coordinates[0];
-    if (Array.isArray(coords[0][0])) {
-      coords = coords[0]; // MultiPolygon fallback
-    }
-    let minLng = 180, maxLng = -180, minLat = 90, maxLat = -90;
-    for (const p of coords) {
-      if (p[0] < minLng) minLng = p[0];
-      if (p[0] > maxLng) maxLng = p[0];
-      if (p[1] < minLat) minLat = p[1];
-      if (p[1] > maxLat) maxLat = p[1];
-    }
-
-    if (lng >= minLng && lng <= maxLng && lat >= minLat && lat <= maxLat) {
-      matchedDistrictName = feature.properties.name;
-      matchedSubdistrict = feature.properties.name;
-      break;
+  for (const desa of DESA_BOUNDARIES.features) {
+    try {
+      if (booleanPointInPolygon(pt, desa as any)) {
+        matchedVillage = desa.properties.name || matchedVillage;
+        matchedSubdistrict = desa.properties.subdistrict || matchedSubdistrict;
+        matchedDistrictName = matchedSubdistrict;
+        break;
+      }
+    } catch {
+      // Skip invalid polygon geometries safely
     }
   }
 
-  // Refine village based on Banjarnegara geography
-  const distLower = matchedDistrictName.toLowerCase();
-  if (distLower.includes('batur') || lat < -7.22) {
-    matchedVillage = 'Desa Dieng Kulon';
-  } else if (distLower.includes('pagentan')) {
-    matchedVillage = 'Desa Aribaya';
-  } else if (distLower.includes('karangkobar')) {
-    matchedVillage = 'Desa Leksana';
-  } else if (distLower.includes('wanayasa')) {
-    matchedVillage = 'Desa Wanayasa';
-  } else if (distLower.includes('pejawaran')) {
-    matchedVillage = 'Desa Ratamba';
-  } else if (distLower.includes('kalibening')) {
-    matchedVillage = 'Desa Bedana';
-  } else if (distLower.includes('pandanarum')) {
-    matchedVillage = 'Desa Beji';
-  } else if (distLower.includes('banjarmangu')) {
-    matchedVillage = 'Desa Pekandangan';
-  } else if (distLower.includes('punggelan')) {
-    matchedVillage = 'Desa Danakerta';
-  } else if (distLower.includes('rakit')) {
-    matchedVillage = 'Desa Rakit';
-  } else if (distLower.includes('madukara')) {
-    matchedVillage = 'Desa Talunamba';
-  } else if (distLower.includes('sigaluh')) {
-    matchedVillage = 'Desa Singomerto';
-  } else if (distLower.includes('mandiraja')) {
-    matchedVillage = 'Desa Mandiraja Kulon';
-  } else if (distLower.includes('purwanegara')) {
-    matchedVillage = 'Desa Danaraja';
-  } else if (distLower.includes('klampok') || distLower.includes('purwareja')) {
-    matchedVillage = 'Desa Klampok';
-  } else if (distLower.includes('susukan')) {
-    matchedVillage = 'Desa Susukan';
-  } else {
-    matchedVillage = 'Desa Kutabanjarnegara';
+  for (const kec of ADMIN_BOUNDARIES.features) {
+    try {
+      if (booleanPointInPolygon(pt, kec as any)) {
+        matchedDistrictName = kec.properties.name;
+        matchedSubdistrict = kec.properties.name;
+        break;
+      }
+    } catch {
+      // Skip invalid polygon geometries safely
+    }
   }
 
-  // 2. Spatial Topography & Zone Classification
-  // North Banjarnegara (Dieng/Pagentan/Wanayasa/Karangkobar): High elevation, steep slope, volcanic terrain
-  const isHighMountainSlope = lat < -7.34 || distLower.includes('batur') || distLower.includes('wanayasa') || distLower.includes('pagentan') || distLower.includes('pejawaran') || distLower.includes('karangkobar');
-  // River corridor / Valley (Serayu / Merawu): Flood & alluvial plain
-  const isRiverCorridor = (lat > -7.42 && lat < -7.38 && lng > 109.65 && lng < 109.78) || distLower.includes('sigaluh') || distLower.includes('madukara');
-  // Forest Conservation Zone
-  const isProtectedZone = (lat < -7.25 && lng > 109.85) || (lat < -7.32 && lng < 109.60);
+  const distLower = normalizeRegionName(matchedDistrictName);
+  const villageClean = normalizeRegionName(matchedVillage);
 
-  let zoneCategory: RadarInvestResult['zoneCategory'] = 'Kawasan Budi Daya / Peruntukan Industri';
-  if (isProtectedZone) {
+  // 2. Match real dasymetric impact & Google Open Buildings datasets
+  const landslideImpact = getDesaImpact('landslide', matchedVillage, matchedSubdistrict);
+  const floodImpact = getDesaImpact('flood', matchedVillage, matchedSubdistrict);
+
+  const villageBuildingStat =
+    Object.values(VILLAGE_BUILDING_STATS).find(
+      (v) =>
+        normalizeRegionName(v.desa) === villageClean &&
+        (normalizeRegionName(v.kecamatan) === distLower || distLower.includes(normalizeRegionName(v.kecamatan)))
+    ) ||
+    Object.values(VILLAGE_BUILDING_STATS).find((v) => normalizeRegionName(v.desa) === villageClean) ||
+    null;
+
+  // 3. Match Pola Ruang RTRW polygon if loaded
+  let matchedPolaRuang: PolaRuangFeature | null = null;
+  const prPool = polaRuangFeatures || cachedPolaRuangFeatures;
+  if (prPool && prPool.length > 0) {
+    for (const pr of prPool) {
+      try {
+        if (booleanPointInPolygon(pt, pr as any)) {
+          matchedPolaRuang = pr;
+          break;
+        }
+      } catch {
+        // Ignore invalid geometry
+      }
+    }
+  }
+
+  const prProps = matchedPolaRuang?.properties;
+  const polaRuangZoneName = prProps?.nama_zona;
+  const polaRuangCode = prProps?.kode_zona;
+  const isLindungByRtrw =
+    prProps?.kategori_utama === 'Kawasan Lindung' ||
+    prProps?.kategori_utama === 'Badan Air' ||
+    Boolean(prProps?.kategori_utama?.toLowerCase().includes('lindung'));
+
+  // 4. Spatial topography + dasymetric risk evaluation
+  const isNorthMountainSlope =
+    lat < -7.34 ||
+    ['batur', 'wanayasa', 'pagentan', 'pejawaran', 'karangkobar', 'kalibening', 'pandanarum'].some((k) =>
+      distLower.includes(k)
+    );
+  const isRiverCorridor =
+    (lat > -7.47 && lat < -7.36 && lng > 109.42 && lng < 109.78) ||
+    ['sigaluh', 'madukara', 'banjarnegara', 'bawang', 'purwanegara', 'mandiraja', 'purwareja klampok', 'susukan', 'rakit'].some(
+      (k) => distLower.includes(k)
+    );
+
+  const landslideHighPct =
+    landslideImpact && landslideImpact.totalLuasHa > 0
+      ? landslideImpact.luasTinggiHa / landslideImpact.totalLuasHa
+      : 0;
+  const landslideMedPct =
+    landslideImpact && landslideImpact.totalLuasHa > 0
+      ? landslideImpact.luasSedangHa / landslideImpact.totalLuasHa
+      : 0;
+
+  const floodHighPct =
+    floodImpact && floodImpact.totalLuasHa > 0 ? floodImpact.luasTinggiHa / floodImpact.totalLuasHa : 0;
+  const floodMedPct =
+    floodImpact && floodImpact.totalLuasHa > 0 ? floodImpact.luasSedangHa / floodImpact.totalLuasHa : 0;
+
+  const isProtectedZone = Boolean(
+    isLindungByRtrw ||
+      (!prProps && ((lat < -7.25 && lng > 109.85) || (lat < -7.32 && lng < 109.6)))
+  );
+
+  let zoneCategory: RadarInvestResult['zoneCategory'] = 'Zona Permukiman / Budi Daya Aman';
+  if (polaRuangZoneName) {
+    zoneCategory = `${prProps?.kategori_utama || 'RTRW'} — ${polaRuangZoneName}`;
+  } else if (isProtectedZone) {
     zoneCategory = 'Kawasan Lindung / Hutan Konservasi';
-  } else if (isRiverCorridor) {
+  } else if (floodHighPct >= 0.25 || (isRiverCorridor && floodMedPct >= 0.2)) {
     zoneCategory = 'Kawasan Sempadan Sungai / Lembah Serayu';
-  } else if (isHighMountainSlope) {
+  } else if (isNorthMountainSlope) {
     zoneCategory = 'Kawasan Resapan Air / Lereng Perbukitan';
   }
 
-  // 3. Compute Plot Breakdown (Ha)
-  let protectedRatio = 0.10;
-  if (zoneCategory === 'Kawasan Lindung / Hutan Konservasi') protectedRatio = 0.70;
-  else if (zoneCategory === 'Kawasan Sempadan Sungai / Lembah Serayu') protectedRatio = 0.35;
-  else if (zoneCategory === 'Kawasan Resapan Air / Lereng Perbukitan') protectedRatio = 0.25;
+  // 5. Breakdown area (Ha) anchored to actual dasymetric risk ratios
+  const buildingHighRatio =
+    villageBuildingStat && villageBuildingStat.totalBuildings > 0
+      ? villageBuildingStat.highRiskBuildings / villageBuildingStat.totalBuildings
+      : 0;
 
-  const protectedAreaHa = Number((plotAreaHa * protectedRatio).toFixed(2));
-  const buildableAreaHa = Number((plotAreaHa - protectedAreaHa).toFixed(2));
+  const hasDasymetricData = Boolean(landslideImpact || floodImpact || villageBuildingStat);
 
-  // Risk distribution within plot
-  let highRiskRatio = 0.15;
-  let medRiskRatio = 0.35;
-  if (isHighMountainSlope || isProtectedZone) {
-    highRiskRatio = 0.55;
+  let highRiskRatio = 0.12;
+  let medRiskRatio = 0.28;
+
+  if (hasDasymetricData) {
+    highRiskRatio = Math.max(landslideHighPct, floodHighPct, buildingHighRatio * 0.85);
+    medRiskRatio = Math.max(landslideMedPct, floodMedPct);
+    if (highRiskRatio + medRiskRatio > 0.95) {
+      medRiskRatio = Math.max(0.05, 0.95 - highRiskRatio);
+    }
+    if (highRiskRatio === 0 && medRiskRatio === 0) {
+      highRiskRatio = isProtectedZone ? 0.45 : 0.08;
+      medRiskRatio = 0.22;
+    }
+  } else if (isNorthMountainSlope || isProtectedZone) {
+    highRiskRatio = 0.52;
     medRiskRatio = 0.30;
   } else if (isRiverCorridor) {
-    highRiskRatio = 0.35;
-    medRiskRatio = 0.40;
+    highRiskRatio = 0.34;
+    medRiskRatio = 0.38;
   }
+
+  const protectedRatio = isProtectedZone
+    ? Math.max(0.55, Number(highRiskRatio.toFixed(2)))
+    : Math.min(0.45, Math.max(0.1, Number((highRiskRatio * 0.7).toFixed(2))));
+
+  const protectedAreaHa = Number((plotAreaHa * protectedRatio).toFixed(2));
+  const buildableAreaHa = Number(Math.max(0, plotAreaHa - protectedAreaHa).toFixed(2));
 
   const highRiskAreaHa = Number((plotAreaHa * highRiskRatio).toFixed(2));
   const mediumRiskAreaHa = Number((plotAreaHa * medRiskRatio).toFixed(2));
   const lowRiskAreaHa = Number(Math.max(0, plotAreaHa - highRiskAreaHa - mediumRiskAreaHa).toFixed(2));
 
-  // 4. Hazard Potential Breakdown
-  const landslideRisk = isHighMountainSlope ? ('Tinggi' as const) : (isRiverCorridor ? 'Sedang' as const : 'Rendah' as const);
-  const floodRisk = isRiverCorridor ? ('Tinggi' as const) : (isHighMountainSlope ? 'Rendah' as const : 'Sedang' as const);
-  const earthquakeRisk = isHighMountainSlope ? ('Sedang' as const) : 'Sedang' as const;
-  const fireRisk = sector.toLowerCase().includes('industri') || sector.toLowerCase().includes('manufaktur') ? ('Sedang' as const) : 'Nihil' as const;
+  // 6. Multi-Hazard Potential Evaluation (5 Banjarnegara Hazards)
+  const landslideRisk: 'Tinggi' | 'Sedang' | 'Rendah' =
+    landslideHighPct >= 0.35 || landslideImpact?.kelasDominan === 'Tinggi'
+      ? 'Tinggi'
+      : landslideHighPct > 0.08 || landslideMedPct >= 0.25 || isNorthMountainSlope
+      ? 'Sedang'
+      : 'Rendah';
+
+  const floodRisk: 'Tinggi' | 'Sedang' | 'Rendah' =
+    floodHighPct >= 0.3 || floodImpact?.kelasDominan === 'Tinggi'
+      ? 'Tinggi'
+      : floodHighPct > 0.05 || floodMedPct >= 0.2 || isRiverCorridor
+      ? 'Sedang'
+      : 'Rendah';
+
+  const flashfloodRisk: 'Tinggi' | 'Sedang' | 'Rendah' =
+    landslideRisk === 'Tinggi' && ['sigaluh', 'madukara', 'banjarmangu', 'karangkobar', 'pagentan'].some((k) => distLower.includes(k))
+      ? 'Tinggi'
+      : landslideRisk !== 'Rendah' || floodRisk !== 'Rendah'
+      ? 'Sedang'
+      : 'Rendah';
+
+  const earthquakeRisk: 'Tinggi' | 'Sedang' | 'Rendah' = ['batur', 'pejawaran', 'karangkobar', 'pagentan', 'wanayasa'].some(
+    (k) => distLower.includes(k)
+  )
+    ? 'Tinggi'
+    : 'Sedang';
+
+  const liquefactionRisk: 'Tinggi' | 'Sedang' | 'Rendah' = isRiverCorridor ? 'Sedang' : 'Rendah';
 
   const hazardPotentials = [
     {
       hazard: 'Tanah Longsor & Gerakan Tanah',
       risk: landslideRisk,
-      details: isHighMountainSlope 
-        ? 'Kemiringan lereng > 25°-40°, lapisan batuan volkanik lepas berpotensi gelincir saat jenuh air hujan.' 
-        : 'Topografi relatif landai, potensi rayapan tanah skala mikro.'
+      details: landslideImpact
+        ? `Data dasimetrik desa: ${landslideImpact.luasTinggiHa.toLocaleString('id-ID')} Ha zona tinggi (${landslideImpact.popTinggi.toLocaleString('id-ID')} jiwa terpapar).`
+        : isNorthMountainSlope
+        ? 'Kemiringan lereng curam perbukitan utara berpotensi rayapan/gelincir saat hujan lebat.'
+        : 'Topografi relatif landai dengan kerentanan longsor skala lokal.',
     },
     {
       hazard: 'Banjir & Luapan Aliran Sungai',
       risk: floodRisk,
-      details: isRiverCorridor 
-        ? 'Dekat dengan koridor Daerah Aliran Sungai (DAS Serayu/Merawu), potensi limpasan saat debit puncak.' 
-        : 'Sistem drainase alami lereng cukup baik, potensi genangan lokal minim.'
+      details: floodImpact
+        ? `Data dasimetrik banjir desa: ${floodImpact.luasTinggiHa.toLocaleString('id-ID')} Ha zona tinggi (${floodImpact.popTinggi.toLocaleString('id-ID')} jiwa terpapar).`
+        : isRiverCorridor
+        ? 'Berada di koridor DAS Serayu/Merawu dengan potensi limpasan saat debit puncak.'
+        : 'Risiko genangan sungai utama tergolong terkendali.',
     },
     {
-      hazard: 'Gempa Bumi & Getaran Seismik',
+      hazard: 'Banjir Bandang & Alur Lereng',
+      risk: flashfloodRisk,
+      details:
+        flashfloodRisk === 'Tinggi'
+          ? 'Pertemuan lembah sungai sempit dan lereng curam berisiko membawa material sedimen saat hujan ekstrem.'
+          : 'Potensi aliran permukaan cepat terutama saat hujan intensitas tinggi >50 mm/hari.',
+    },
+    {
+      hazard: 'Gempa Bumi & Likuifaksi',
       risk: earthquakeRisk,
-      details: 'Potensi guncangan seismik lokal zona sesar regional Jawa Tengah, membutuhkan struktur bangunan terikat.'
+      details:
+        liquefactionRisk === 'Sedang'
+          ? `Guncangan seismik zona sesar lokal disertai kerentanan likuifaksi sedang di endapan aluvial (${matchedDistrictName}).`
+          : 'Potensi getaran seismik regional Jawa Tengah; struktur wajib mengikuti standar SNI 1726.',
     },
-    {
-      hazard: 'Kebakaran & Bahaya Operasional',
-      risk: fireRisk,
-      details: sector.toLowerCase().includes('industri') 
-        ? 'Perlu proteksi instalasi termal, suplai hidran, dan pemisahan buffer area bahan mudah terbakar.' 
-        : 'Risiko kebakaran tapak tergolong rendah.'
-    }
   ];
 
-  // 5. Site Safety & Risk Evaluation Score (0 - 100)
-  let safetyScore = 85;
-  if (isProtectedZone || highRiskRatio >= 0.5) {
-    safetyScore = 40;
-  } else if (isHighMountainSlope || isRiverCorridor || highRiskRatio >= 0.3) {
-    safetyScore = 65;
-  }
+  // 7. Site Safety Score (0 - 100)
+  let rawScore = 92 - highRiskRatio * 55 - medRiskRatio * 20;
+  if (isProtectedZone) rawScore -= 18;
+  if (landslideRisk === 'Tinggi') rawScore -= 8;
+  if (floodRisk === 'Tinggi') rawScore -= 8;
+  const safetyScore = Math.max(15, Math.min(95, Math.round(rawScore)));
 
   let siteRiskLevel: RadarInvestResult['siteRiskLevel'] = 'Rendah (Aman)';
   let feasibilityStatus: RadarInvestResult['feasibilityStatus'] = 'DIREKOMENDASIKAN (ZONA HIJAU)';
@@ -164,111 +283,209 @@ export function calculateRadarInvest(input: RadarInvestInput): RadarInvestResult
     siteRiskLevel = 'Sedang (Waspada)';
     feasibilityStatus = 'BISA DIBANGUN DENGAN SYARAT KETAT (ZONA KUNING)';
     overallRiskLevel = 'Sedang';
-  } else {
-    siteRiskLevel = 'Rendah (Aman)';
-    feasibilityStatus = 'DIREKOMENDASIKAN (ZONA HIJAU)';
-    overallRiskLevel = 'Rendah';
   }
 
-  // 6. INTELLIGENT MULTI-VARIABLE MITIGATION SYNTHESIS ENGINE
+  // 8. Preventive Structural & Non-Structural Mitigation Synthesis
   const structuralMitigations: string[] = [];
   const nonStructuralMitigations: string[] = [];
 
-  // A. Structural Mitigations (Physical & Engineering Interventions)
   if (landslideRisk === 'Tinggi') {
-    structuralMitigations.push('Pembangunan Dinding Penahan Tanah (DPT) konstruksi kantilever / bronjong kawat bertingkat pada lereng kritis.');
-    structuralMitigations.push('Pemasangan sistem drainase lereng kedap air dan pipa suling horisontal (sub-drain) untuk mereduksi tekanan air pori tanah.');
-    structuralMitigations.push('Stabilisasi bioteknik lereng (bio-engineering) dengan terasering dan penanaman rumput Vetiver (akar wangi) serta tanaman berakar tunjang.');
+    structuralMitigations.push(
+      'Pembangunan Dinding Penahan Tanah (DPT) bertingkat/bronjong dan pengurangan beban di mahkota lereng kritis.'
+    );
+    structuralMitigations.push(
+      'Pemasangan saluran drainase lereng kedap air dan pipa suling (sub-drain) untuk mencegah kejenuhan pori tanah.'
+    );
+    structuralMitigations.push(
+      'Stabilisasi bio-engineering dengan penanaman akar wangi (Vetiver) dan vegetasi berakar tunjang di sekeliling tapak.'
+    );
   } else if (landslideRisk === 'Sedang') {
-    structuralMitigations.push('Perkuatan tebing minor dengan pasangan batu kali dan penanaman pohon pengikat tanah pada zona berkemiringan sedang.');
-    structuralMitigations.push('Pembuatan saluran pengelak air hujan (catch drain) agar limpasan permukaan tidak mengikis lereng tapak.');
+    structuralMitigations.push(
+      'Perkuatan talud pasangan batu kali dan saluran pengelak limpasan hujan (catch drain) di sisi atas tapak.'
+    );
   }
 
-  if (floodRisk === 'Tinggi') {
-    structuralMitigations.push('Peninggian peil lantai bangunan minimum +1.0m hingga +1.5m di atas Muka Air Banjir Rencana (peil banjir 50 tahunan).');
-    structuralMitigations.push('Pembangunan kolam retensi air mandiri / polder dan sumur resapan berpori untuk menahan debit puncak limpasan.');
+  if (floodRisk === 'Tinggi' || flashfloodRisk === 'Tinggi') {
+    structuralMitigations.push(
+      'Peninggian elevasi lantai aman minimum +1.0m hingga +1.5m di atas Muka Air Banjir (MAB) rencana.'
+    );
+    structuralMitigations.push(
+      'Penyediaan sumur resapan, kolam retensi lokal, dan penghindaran bangunan permanen di area sempadan sungai.'
+    );
   } else if (floodRisk === 'Sedang') {
-    structuralMitigations.push('Pembuatan saluran drainase tertutup dengan dimensi memadai dan sumur resapan air hujan di setiap blok tapak.');
+    structuralMitigations.push(
+      'Penataan drainase tertutup berkapasitas memadai dan biopori resapan di halaman fasilitas.'
+    );
   }
 
-  // Structural Seismik / Building
-  structuralMitigations.push('Penerapan standar struktur tahan gempa SNI 1726 dengan ikatan balok-kolom yang terintegrasi.');
-  if (sector.toLowerCase().includes('industri') || sector.toLowerCase().includes('manufaktur')) {
-    structuralMitigations.push('Pembangunan tanggul penahan sekunder (bund wall) dan proteksi khusus pada instalasi tangki/panel kelistrikan utama.');
+  structuralMitigations.push(
+    'Penerapan struktur bangunan tahan gempa standar SNI 1726 dengan pengikatan kolom-balok (sloof & ring balk) penuh.'
+  );
+
+  const sectorLower = (sector || '').toLowerCase();
+  if (sectorLower.includes('sekolah') || sectorLower.includes('puskesmas') || sectorLower.includes('shelter')) {
+    structuralMitigations.push(
+      'Penyediaan jalur akses ambulans/evakuasi bebas hambatan serta area terbuka aman untuk titik kumpul darurat.'
+    );
+  } else if (sectorLower.includes('umkm') || sectorLower.includes('ekraf') || sectorLower.includes('wisata')) {
+    structuralMitigations.push(
+      'Pengamanan gudang stok/peralatan usaha di lantai atas dan proteksi panel listrik di atas elevasi genangan.'
+    );
   }
 
-  // B. Non-Structural Mitigations (Governance, EWS, Capacity & Protocols)
   if (landslideRisk === 'Tinggi') {
-    nonStructuralMitigations.push('Pemasangan alat pemantau retakan tanah / Early Warning System (EWS) pergerakan lereng berbasis sensor atau kabel tarikan.');
-    nonStructuralMitigations.push('Penyusunan SOP evakuasi darurat mandiri saat intensitas curah hujan ekstrem melampaui >80 mm/hari atau >25 mm/jam selama 2 jam berturut-turut.');
+    nonStructuralMitigations.push(
+      'Pemantauan retakan tanah berkala dan pemasangan alat peringatan dini sederhana/ekstensometer saat musim hujan.'
+    );
+    nonStructuralMitigations.push(
+      'Aktivasi SOP evakuasi mandiri warga apabila curah hujan harian melampaui >50–80 mm/hari atau hujan deras >2 jam.'
+    );
   }
 
-  if (floodRisk === 'Tinggi') {
-    nonStructuralMitigations.push('Penetapan zona sempadan aman (buffer zone) bebas bangunan permanen minimal 15–30 meter dari garis sempadan sungai.');
-    nonStructuralMitigations.push('Pemasangan sistem sensor pemantau ketinggian muka air dan integrasi informasi peringatan dini dengan BPBD.');
+  if (floodRisk === 'Tinggi' || flashfloodRisk === 'Tinggi') {
+    nonStructuralMitigations.push(
+      'Penetapan jarak bebas bangunan minimal 15–30 meter dari sempadan sungai serta pemantauan tinggi muka air hulu.'
+    );
   }
 
-  // Capacity, SOP, and Environmental Governance
-  nonStructuralMitigations.push('Pembentukan Tim Siaga Bencana Tapak (K3 Tanggap Darurat) dan pelaksanaan simulasi evakuasi berkala minimal setiap 6 bulan.');
-  nonStructuralMitigations.push('Pemasangan jalur evakuasi aman, rambu bahaya visual, dan penentuan titik kumpul (assembly point) yang bebas dari ancaman tebing.');
+  nonStructuralMitigations.push(
+    'Pembentukan Tim Siaga Bencana Desa/Komunitas dan simulasi evakuasi ke shelter terdekat minimal 6 bulan sekali.'
+  );
+  nonStructuralMitigations.push(
+    'Pemasangan rambu jalur evakuasi visual dan penentuan titik kumpul (assembly point) yang bebas dari tebing & aliran sungai.'
+  );
   if (protectedAreaHa > 0) {
-    nonStructuralMitigations.push(`Pemeliharaan area Ruang Terbuka Hijau (RTH) seluas minimal ${protectedAreaHa} Ha (${(protectedRatio * 100).toFixed(0)}% dari plot) sebagai kawasan resapan air.`);
+    nonStructuralMitigations.push(
+      `Pertahankan ruang terbuka hijau / zona penyangga minimal ${protectedAreaHa} Ha (${(protectedRatio * 100).toFixed(0)}% dari tapak) sebagai area resapan.`
+    );
   }
 
-  // Feasibility Summary & Reasons (Clean of legal KKPR claims)
+  // 9. Summary & Nearest Shelters / Critical Facilities
   let feasibilitySummary = '';
   const feasibilityReasons: string[] = [];
 
   if (feasibilityStatus.includes('ZONA MERAH')) {
-    feasibilitySummary = `Lokasi tapak dikategorikan ZONA RAWAN TINGGI. Memerlukan intervensi teknis mitigasi ekstra ketat sebelum pemanfaatan lahan dapat dipertimbangkan.`;
+    feasibilitySummary =
+      'Lokasi tapak berada di ZONA RISIKO TINGGI / LINDUNG. Disarankan mencari tapak relokasi lebih aman atau menerapkan rekayasa mitigasi ketat sebelum difungsikan.';
     if (isProtectedZone) {
-      feasibilityReasons.push(`ZONA KONSERVASI / LINDUNG: Seluas ${protectedAreaHa} Ha (${(protectedRatio * 100).toFixed(0)}% dari plot) berada pada kawasan fungsi lindung yang wajib dipertahankan tutupan vegetasinya.`);
+      feasibilityReasons.push(
+        `${polaRuangZoneName ? `ZONA RTRW (${polaRuangZoneName})` : 'ZONA KONSERVASI / LINDUNG'}: Seluas ${protectedAreaHa} Ha berada pada fungsi lindung/konservasi yang wajib dipertahankan.`
+      );
     }
     if (landslideRisk === 'Tinggi') {
-      feasibilityReasons.push(`KERENTANAN GERAKAN TANAH TINGGI: Kondisi morfologi lereng curam rentan longsor saat musim penghujan intensitas tinggi.`);
+      feasibilityReasons.push(
+        `KERENTANAN LONGSOR TINGGI: Terindikasi pada zona merah pergerakan tanah di ${matchedVillage} (${matchedDistrictName}).`
+      );
     }
-    if (floodRisk === 'Tinggi') {
-      feasibilityReasons.push(`KERENTANAN BANJIR / LEMBAH: Terletak pada dataran rendah limpasan DAS yang berisiko tergenang banjir periodik.`);
+    if (floodRisk === 'Tinggi' || flashfloodRisk === 'Tinggi') {
+      feasibilityReasons.push(
+        'KERENTANAN BANJIR / BANJIR BANDANG TINGGI: Terletak di koridor dataran banjir DAS dengan risiko genangan/luapan arus cepat.'
+      );
     }
   } else if (feasibilityStatus.includes('ZONA KUNING')) {
-    feasibilitySummary = `Lokasi tapak dikategorikan ZONA WASPADA. Pembangunan fisik layak dilaksanakan dengan menerapkan paket rekomendasi mitigasi struktural dan non-struktural.`;
-    feasibilityReasons.push(`ZONA PENYANGGA / KEMIRINGAN SEDANG: Membutuhkan penataan drainase terpadu dan alokasi RTH resapan minimal ${(protectedRatio * 100).toFixed(0)}% (${protectedAreaHa} Ha).`);
-    feasibilityReasons.push(`POTENSI BENCANA MODERAT: Teridentifikasi ancaman ${hazardPotentials.filter(h => h.risk === 'Sedang' || h.risk === 'Tinggi').map(h => h.hazard).join(', ')} yang dapat dimitigasi dengan rekayasa teknik.`);
+    feasibilitySummary =
+      'Lokasi tapak berada di ZONA WASPADA. Pemanfaatan ruang untuk fungsi publik, hunian, maupun sentra UMKM/Ekraf dapat berjalan dengan paket mitigasi struktural & SOP kesiapsiagaan.';
+    feasibilityReasons.push(
+      `ZONA PENYANGGA / MODERAT: Diperlukan alokasi zona penyangga & resapan minimal ${(protectedRatio * 100).toFixed(0)}% (${protectedAreaHa} Ha).`
+    );
+    feasibilityReasons.push(
+      `POTENSI ANCAMAN TERIDENTIFIKASI: Terdapat potensi ${hazardPotentials
+        .filter((h) => h.risk === 'Sedang' || h.risk === 'Tinggi')
+        .map((h) => h.hazard)
+        .join(', ')} yang wajib dimitigasi.`
+    );
   } else {
-    feasibilitySummary = `Lokasi tapak dikategorikan ZONA AMAN. Kondisi topografi stabil, risiko bencana rendah, dan sangat mendukung pengembangan kegiatan ${sector}.`;
-    feasibilityReasons.push(`STABILITAS LAHAN TINGGI: Topografi stabil dengan tingkat kerentanan bencana geologis dan hidrometeorologi yang rendah.`);
-    feasibilityReasons.push(`PEMANFAATAN OPTIMAL: Area tapak siap dimanfaatkan dengan penerapan standar keselamatan dan K3 konstruksi standar.`);
+    feasibilitySummary = `Lokasi tapak berada di ZONA AMAN. Kondisi topografi dan data kerentanan di ${matchedVillage} mendukung pemanfaatan aman untuk ${sector}.`;
+    feasibilityReasons.push(
+      'STABILITAS TAPAK BAIK: Rasio area risiko tinggi rendah berdasarkan layer bahaya dan data dasimetrik desa.'
+    );
+    feasibilityReasons.push(
+      'LAYAK FUNGSI & EVAKUASI: Cocok untuk permukiman aman, fasilitas publik, maupun titik kumpul/shelter sementara.'
+    );
   }
 
-  const disasterPotentials = {
-    landslide: landslideRisk,
-    flood: floodRisk,
-    earthquake: earthquakeRisk,
-    wildfire: fireRisk,
-  };
+  if (villageBuildingStat) {
+    feasibilityReasons.push(
+      `KONTEKS BANGUNAN DESA: Tercatat ${villageBuildingStat.totalBuildings.toLocaleString('id-ID')} tapak bangunan di ${matchedVillage} (${villageBuildingStat.highRiskBuildings.toLocaleString('id-ID')} unit berada di zona risiko tinggi).`
+    );
+  }
 
-  const mitigationNotes = [
-    ...structuralMitigations.slice(0, 2),
-    ...nonStructuralMitigations.slice(0, 2),
-  ];
+  const nearestFacilities = findNearestFacilities(lat, lng, MOCK_FACILITIES, 3);
+
+  // 10. Recovery & Business/Service Continuity Recommendations (EKRAF Peduli Pillar 3)
+  const recoveryRecommendations: string[] = [];
+  const primaryShelter = nearestFacilities[0];
+  if (sectorLower.includes('umkm') || sectorLower.includes('ekraf') || sectorLower.includes('wisata')) {
+    recoveryRecommendations.push(
+      'Siapkan skema Business Continuity Plan (BCP): backup stok bahan baku/produk di zona aman dan pemetaan rute distribusi alternatif bebas titik longsor.'
+    );
+    recoveryRecommendations.push(
+      'Prioritaskan pemulihan akses listrik, internet, dan logistik sentra ekonomi kreatif agar aktivitas usaha masyarakat dapat segera pulih pascabencana.'
+    );
+  } else if (sectorLower.includes('shelter') || sectorLower.includes('pengungsian')) {
+    recoveryRecommendations.push(
+      'Pastikan kelayakan sanitasi, air bersih, dapur umum, dan akses logistik apabila tapak difungsikan sebagai hunian sementara (huntara) pascabencana.'
+    );
+  } else if (sectorLower.includes('sekolah') || sectorLower.includes('puskesmas')) {
+    recoveryRecommendations.push(
+      'Siapkan protokol relokasi layanan pendidikan/kesehatan darurat dan rehabilitasi cepat utilitas air serta ruang layanan publik.'
+    );
+  } else {
+    recoveryRecommendations.push(
+      'Lakukan asesmen cepat kerusakan struktur (JITUPASNA) pascabencana sebelum rehabilitasi atau rekonstruksi di tapak yang sama.'
+    );
+  }
+
+  if (feasibilityStatus.includes('ZONA MERAH')) {
+    recoveryRecommendations.push(
+      `Evaluasi opsi relokasi terencana ke zona aman di ${matchedDistrictName} apabila tapak mengalami kerusakan berulang atau masuk kawasan lindung.`
+    );
+  }
+
+  if (primaryShelter) {
+    recoveryRecommendations.push(
+      `Koordinasikan rute evakuasi dan distribusi bantuan pemulihan melalui ${primaryShelter.facility.name} (${primaryShelter.distanceKm} km).`
+    );
+  }
+
+  const sectorShortLabel = sectorLower.includes('umkm') || sectorLower.includes('ekraf')
+    ? 'Sentra UMKM & Ekraf'
+    : sectorLower.includes('sekolah') || sectorLower.includes('puskesmas')
+    ? 'Sekolah & Faskes'
+    : sectorLower.includes('shelter')
+    ? 'Shelter & Posko'
+    : sectorLower.includes('infrastruktur')
+    ? 'Infrastruktur Vital'
+    : 'Pemukiman & Fasilitas';
+
+  const resolvedProjectName =
+    (projectName || '').trim() || `Audit ${sectorShortLabel} — ${matchedVillage}`;
 
   return {
     lat,
     lng,
     plotAreaHa,
     sector,
-    projectName: projectName || 'Proyek Rencana Pembangunan',
+    projectName: resolvedProjectName,
     districtName: matchedDistrictName,
     subdistrictName: matchedSubdistrict,
     villageName: matchedVillage,
     isProtectedZone,
     zoneCategory,
+    polaRuangZoneName,
+    polaRuangCode,
     feasibilityStatus,
     feasibilitySummary,
     feasibilityReasons,
     overallRiskLevel,
     hazardPotentials,
-    disasterPotentials,
+    disasterPotentials: {
+      landslide: landslideRisk,
+      flood: floodRisk,
+      flashflood: flashfloodRisk,
+      earthquake: earthquakeRisk,
+      liquefaction: liquefactionRisk,
+    },
     areaBreakdown: {
       totalPlotHa: plotAreaHa,
       protectedAreaHa,
@@ -281,8 +498,26 @@ export function calculateRadarInvest(input: RadarInvestInput): RadarInvestResult
     safetyScore,
     structuralMitigations,
     nonStructuralMitigations,
-    mitigationNotes,
+    recoveryRecommendations,
+    mitigationNotes: [
+      ...structuralMitigations.slice(0, 2),
+      ...nonStructuralMitigations.slice(0, 2),
+    ],
     technicalMitigation: structuralMitigations,
+    nearestFacilities,
+    villageContext: villageBuildingStat
+      ? {
+          totalBuildings: villageBuildingStat.totalBuildings,
+          highRiskBuildings: villageBuildingStat.highRiskBuildings,
+          totalPopulasi: villageBuildingStat.totalPopulasi,
+          dataSource: hasDasymetricData ? 'dasimetrik' : 'estimasi',
+        }
+      : {
+          totalBuildings: 0,
+          highRiskBuildings: 0,
+          totalPopulasi: 0,
+          dataSource: hasDasymetricData ? 'dasimetrik' : 'estimasi',
+        },
     analyzedAt: new Date().toLocaleDateString('id-ID', {
       day: 'numeric',
       month: 'long',
@@ -292,3 +527,5 @@ export function calculateRadarInvest(input: RadarInvestInput): RadarInvestResult
     }),
   };
 }
+
+export const calculateAuditTapak = calculateRadarInvest;

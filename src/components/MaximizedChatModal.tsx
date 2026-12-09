@@ -123,24 +123,24 @@ export const MaximizedChatModal: React.FC<MaximizedChatModalProps> = ({
             </span>
             <button
               type="button"
-              onClick={() => onSendMessage('Apa rekomendasi mitigasi bencana untuk wilayah yang sedang saya buka ini?')}
+              onClick={() => onSendMessage('Apa status cuaca terkini, siaga preventif, dan rekomendasi mitigasi bencana untuk wilayah yang sedang saya buka?')}
               className="text-xs bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-800 text-slate-700 px-3.5 py-1.5 rounded-xl border border-slate-200 transition-all cursor-pointer shrink-0 font-medium shadow-2xs"
             >
-              📍 Rekomendasi mitigasi wilayah ini
+              🌧️ Cuaca &amp; mitigasi wilayah ini
             </button>
             <button
               type="button"
-              onClick={() => onSendMessage('Fasilitas kritis apa saja yang rentan terdampak di lokasi ini?')}
+              onClick={() => onSendMessage('Di mana shelter / posko terdekat dan fasilitas kritis apa saja yang rentan terdampak di lokasi ini?')}
               className="text-xs bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-800 text-slate-700 px-3.5 py-1.5 rounded-xl border border-slate-200 transition-all cursor-pointer shrink-0 font-medium shadow-2xs"
             >
-              🏥 Fasilitas kritis yang rentan
+              🏥 Shelter terdekat &amp; faskes rentan
             </button>
             <button
               type="button"
-              onClick={() => onSendMessage('Bagaimana nomor dan kontak protokol darurat BPBD Kabupaten Banjarnegara?')}
+              onClick={() => onSendMessage('Desa mana saja yang menjadi prioritas mitigasi & pemulihan beserta kontak darurat BPBD Banjarnegara?')}
               className="text-xs bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-800 text-slate-700 px-3.5 py-1.5 rounded-xl border border-slate-200 transition-all cursor-pointer shrink-0 font-medium shadow-2xs"
             >
-              📞 Nomor kontak darurat BPBD
+              📞 Desa prioritas &amp; kontak BPBD
             </button>
           </div>
 

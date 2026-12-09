@@ -189,6 +189,35 @@ export interface DisasterIncident {
   description: string;
 }
 
+export interface NearestFacilityInfo {
+  facility: FacilityItem;
+  distanceKm: number;
+}
+
+export interface RecoverySummary {
+  totalIncidents: number;
+  activeRecoveryCount: number;
+  handledCount: number;
+  totalAffectedVictims: number;
+  totalEvacuatedPeople: number;
+  totalDamagedHouses: number;
+  recoveryProgressPct: number;
+}
+
+export interface WeatherAlertStatus {
+  level: 'Normal' | 'Waspada' | 'Siaga Preventif';
+  label: string;
+  description: string;
+  currentTempC: number;
+  currentRainMm: number;
+  rain24hMm: number;
+  maxHourlyRainMm: number;
+  weatherSummary: string;
+  locationLabel: string;
+  source: 'open-meteo' | 'fallback';
+  updatedAt: string;
+}
+
 export interface RadarInvestInput {
   lat: number;
   lng: number;
@@ -208,6 +237,8 @@ export interface RadarInvestResult {
   villageName: string;
   isProtectedZone: boolean;
   zoneCategory: 'Kawasan Lindung / Hutan Konservasi' | 'Kawasan Budi Daya / Peruntukan Industri' | 'Kawasan Resapan Air / Penyangga' | 'Kawasan Sempadan Sungai / Pantai' | 'Kawasan Sempadan Sungai / Lembah Serayu' | 'Kawasan Resapan Air / Lereng Perbukitan' | string;
+  polaRuangZoneName?: string;
+  polaRuangCode?: string;
   feasibilityStatus: 'TIDAK DIREKOMENDASIKAN (ZONA MERAH)' | 'BISA DIBANGUN DENGAN SYARAT KETAT (ZONA KUNING)' | 'DIREKOMENDASIKAN (ZONA HIJAU)';
   feasibilitySummary?: string;
   feasibilityReasons?: string[];
@@ -216,8 +247,10 @@ export interface RadarInvestResult {
   disasterPotentials?: {
     landslide: string;
     flood: string;
+    flashflood?: string;
     earthquake: string;
-    wildfire: string;
+    liquefaction?: string;
+    wildfire?: string;
   };
   areaBreakdown: {
     totalPlotHa: number;
@@ -231,8 +264,16 @@ export interface RadarInvestResult {
   safetyScore: number;
   structuralMitigations: string[];
   nonStructuralMitigations: string[];
+  recoveryRecommendations?: string[];
   mitigationNotes: string[];
   technicalMitigation?: string[];
+  nearestFacilities?: NearestFacilityInfo[];
+  villageContext?: {
+    totalBuildings: number;
+    highRiskBuildings: number;
+    totalPopulasi: number;
+    dataSource: 'dasimetrik' | 'estimasi';
+  };
   analyzedAt: string;
 }
 

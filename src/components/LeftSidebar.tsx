@@ -182,12 +182,12 @@ const LeftSidebarComponent: React.FC<LeftSidebarProps> = ({
     return Object.values(VILLAGE_BUILDING_STATS).find((v) => v.desa.toLowerCase() === cleanVillage) || null;
   }, [selectedVillage]);
 
-  // Form state for Radar Invest (Default to Banjarnegara Pusat)
+  // Form state for Audit Tapak (Default to Banjarnegara Pusat)
   const [investLat, setInvestLat] = useState<number>(-7.3970);
   const [investLng, setInvestLng] = useState<number>(109.6970);
-  const [investPlotHa, setInvestPlotHa] = useState<number>(10);
-  const [investSector, setInvestSector] = useState<string>('Manufaktur & Kawasan Industri');
-  const [investProjectName, setInvestProjectName] = useState<string>('Rencana Proyek Usaha');
+  const [investPlotHa, setInvestPlotHa] = useState<number>(5);
+  const [investSector, setInvestSector] = useState<string>('Pemukiman Warga / Perumahan Desa');
+  const [investProjectName, setInvestProjectName] = useState<string>('');
 
   const [isChatMinimized, setIsChatMinimized] = useState(false);
 
@@ -289,8 +289,8 @@ const LeftSidebarComponent: React.FC<LeftSidebarProps> = ({
               : 'text-slate-500 hover:text-slate-800'
           }`}
         >
-          <Briefcase className="w-3.5 h-3.5 text-emerald-600" />
-          <span>Radar Invest</span>
+          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+          <span>Audit Tapak</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
         </button>
       </div>
@@ -333,7 +333,7 @@ const LeftSidebarComponent: React.FC<LeftSidebarProps> = ({
                       <span>Batas Wilayah</span>
                     </span>
                     <span className="text-[10px] text-emerald-700 font-mono bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                      8 Kecamatan
+                      18 Kecamatan
                     </span>
                   </label>
                   <p className="text-[11px] text-slate-500 leading-relaxed">
@@ -355,16 +355,10 @@ const LeftSidebarComponent: React.FC<LeftSidebarProps> = ({
                   <Info className="w-3 h-3 text-slate-400 shrink-0" />
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
-                  {isAdminLoggedIn ? (
-                    <span className="text-[9px] font-mono font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-1.5 py-0.5 rounded flex items-center gap-1">
-                      <ShieldCheck className="w-2.5 h-2.5 text-emerald-600" /> Admin
-                    </span>
-                  ) : (
-                    <span className="text-[9px] font-mono font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 px-1.5 py-0.5 rounded flex items-center gap-1">
-                      <Lock className="w-2.5 h-2.5 text-amber-600" /> Terkunci
-                    </span>
-                  )}
-                  <span className={`w-2 h-2 rounded-full ${showPolaRuang && isAdminLoggedIn ? 'bg-teal-500 animate-pulse' : 'bg-slate-300'}`}></span>
+                  <span className="text-[9px] font-mono font-semibold text-teal-700 bg-teal-50 border border-teal-200/80 px-1.5 py-0.5 rounded">
+                    RTRW Publik
+                  </span>
+                  <span className={`w-2 h-2 rounded-full ${showPolaRuang ? 'bg-teal-500 animate-pulse' : 'bg-slate-300'}`}></span>
                   {expandedSection === 'polaruang' ? (
                     <ChevronDown className="w-4 h-4 text-slate-400" />
                   ) : (
@@ -375,57 +369,25 @@ const LeftSidebarComponent: React.FC<LeftSidebarProps> = ({
 
               {expandedSection === 'polaruang' && (
                 <div className="p-3 border-t border-slate-100 bg-slate-50/50 space-y-3">
-                  {/* Master Toggle or Locked Action Card */}
-                  {isAdminLoggedIn ? (
-                    <label className="flex items-center justify-between p-2 rounded-lg bg-white border border-slate-200 cursor-pointer hover:border-teal-300 transition-all shadow-xs">
-                      <span className="text-xs text-slate-800 flex items-center gap-2 font-medium">
-                        <input
-                          type="checkbox"
-                          checked={showPolaRuang}
-                          onChange={onTogglePolaRuang}
-                          className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
-                        />
-                        <span>Tampilkan Poligon RTRW di Peta</span>
-                      </span>
-                      <span className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
-                        showPolaRuang 
-                          ? 'text-teal-700 bg-teal-50 border-teal-200 font-semibold'
-                          : 'text-slate-500 bg-slate-100 border-slate-200'
-                      }`}>
-                        {showPolaRuang ? 'Aktif' : 'Non-Aktif'}
-                      </span>
-                    </label>
-                  ) : (
-                    <div className="bg-white border border-amber-200/90 rounded-xl p-3 space-y-2.5 shadow-xs">
-                      <div 
-                        onClick={onRequireLogin}
-                        className="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-200 hover:border-teal-400 hover:bg-teal-50/50 transition-all cursor-pointer group"
-                        title="Klik untuk membuka autentikasi"
-                      >
-                        <div className="flex items-center gap-2 text-xs text-slate-700 font-medium">
-                          <div className="w-5 h-5 rounded-md bg-amber-100/80 flex items-center justify-center text-amber-700 shrink-0">
-                            <Lock className="w-3 h-3" />
-                          </div>
-                          <span className="font-semibold text-slate-800">Visualisasi Layer RTRW</span>
-                        </div>
-                        <div className="p-1 rounded-md text-slate-400 group-hover:text-emerald-600 group-hover:bg-emerald-50 transition-colors shrink-0">
-                          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                        </div>
-                      </div>
-
-                      <p className="text-[10.5px] text-slate-500 leading-snug px-0.5">
-                        Memuat data zonasi pola ruang resmi Kabupaten Banjarnegara. Masuk sebagai admin untuk mengaktifkan poligon di peta.
-                      </p>
-
-                      <button
-                        onClick={onRequireLogin}
-                        className="w-full py-1.5 px-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-semibold rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer"
-                      >
-                        <LogIn className="w-3.5 h-3.5" />
-                        <span>Masuk sebagai Admin</span>
-                      </button>
-                    </div>
-                  )}
+                  {/* Master Toggle (Public Showcase Access) */}
+                  <label className="flex items-center justify-between p-2 rounded-lg bg-white border border-slate-200 cursor-pointer hover:border-teal-300 transition-all shadow-xs">
+                    <span className="text-xs text-slate-800 flex items-center gap-2 font-medium">
+                      <input
+                        type="checkbox"
+                        checked={showPolaRuang}
+                        onChange={onTogglePolaRuang}
+                        className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                      />
+                      <span>Tampilkan Poligon RTRW di Peta</span>
+                    </span>
+                    <span className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
+                      showPolaRuang
+                        ? 'text-teal-700 bg-teal-50 border-teal-200 font-semibold'
+                        : 'text-slate-500 bg-slate-100 border-slate-200'
+                    }`}>
+                      {showPolaRuang ? 'Aktif' : 'Non-Aktif'}
+                    </span>
+                  </label>
 
                   {/* Legenda Zonasi RTRW */}
                   <div className="space-y-1.5 pt-0.5">
@@ -470,9 +432,7 @@ const LeftSidebarComponent: React.FC<LeftSidebarProps> = ({
                   </div>
 
                   <p className="text-[10px] text-slate-500 leading-relaxed border-t border-slate-200 pt-2">
-                    {isAdminLoggedIn
-                      ? 'Klik pada poligon Pola Ruang di peta untuk melihat detail zonasi dan status kawasan.'
-                      : 'Informasi zonasi Pola Ruang hanya dapat divisualisasikan di peta setelah login.'}
+                    Klik pada poligon Pola Ruang di peta untuk melihat detail zonasi, kawasan lindung, dan sempadan sungai di Kabupaten Banjarnegara.
                   </p>
                 </div>
               )}
@@ -636,15 +596,16 @@ const LeftSidebarComponent: React.FC<LeftSidebarProps> = ({
                   <div className="space-y-1.5">
                     <div className="text-[10px] text-slate-500 font-mono uppercase tracking-wider flex items-center justify-between">
                       <span>Filter Jenis Bencana:</span>
-                      <span className="text-slate-500">{selectedIncidentHazards.length}/4 Dipilih</span>
+                      <span className="text-slate-500">{selectedIncidentHazards.length}/5 Dipilih</span>
                     </div>
 
                     <div className="grid grid-cols-2 gap-1.5">
                       {[
-                        { id: 'flood', label: 'Banjir', color: 'border-blue-300 text-blue-700 bg-blue-50', icon: <Waves className="w-3.5 h-3.5 text-blue-600 shrink-0" /> },
                         { id: 'landslide', label: 'Longsor', color: 'border-amber-300 text-amber-700 bg-amber-50', icon: <Mountain className="w-3.5 h-3.5 text-amber-600 shrink-0" /> },
-                        { id: 'wildfire', label: 'Karhutla', color: 'border-orange-300 text-orange-700 bg-orange-50', icon: <Flame className="w-3.5 h-3.5 text-orange-600 shrink-0" /> },
-                        { id: 'coastal', label: 'Gelombang', color: 'border-teal-300 text-teal-700 bg-teal-50', icon: <Waves className="w-3.5 h-3.5 text-teal-600 shrink-0" /> },
+                        { id: 'flood', label: 'Banjir', color: 'border-blue-300 text-blue-700 bg-blue-50', icon: <Waves className="w-3.5 h-3.5 text-blue-600 shrink-0" /> },
+                        { id: 'flashflood', label: 'Banjir Bandang', color: 'border-cyan-300 text-cyan-700 bg-cyan-50', icon: <CloudRain className="w-3.5 h-3.5 text-cyan-600 shrink-0" /> },
+                        { id: 'earthquake', label: 'Gempa Bumi', color: 'border-purple-300 text-purple-700 bg-purple-50', icon: <Activity className="w-3.5 h-3.5 text-purple-600 shrink-0" /> },
+                        { id: 'liquefaction', label: 'Likuifaksi', color: 'border-rose-300 text-rose-700 bg-rose-50', icon: <Zap className="w-3.5 h-3.5 text-rose-600 shrink-0" /> },
                       ].map((item) => {
                         const isChecked = selectedIncidentHazards.includes(item.id as HazardType);
                         return (
@@ -948,27 +909,27 @@ const LeftSidebarComponent: React.FC<LeftSidebarProps> = ({
 
           </>
         ) : (
-          /* RADAR INVEST TAB (DUNIA USAHA) */
+          /* AUDIT TAPAK TAB (PREVENTIF & MITIGASI) */
           <div className="space-y-3 text-xs">
             <div className="bg-gradient-to-b from-emerald-50 via-white to-teal-50/30 border border-emerald-200 rounded-xl p-3 space-y-2 shadow-xs">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-1">
                 <div className="flex items-center gap-1.5 font-bold text-emerald-800 text-xs">
-                  <Briefcase className="w-4 h-4 text-emerald-600" />
-                  <span>RADAR INVEST (DUNIA USAHA)</span>
+                  <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>AUDIT RISIKO &amp; MITIGASI TAPAK</span>
                 </div>
-                <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-emerald-100 text-emerald-800 border border-emerald-300 font-semibold">
-                  Mitigasi &amp; Risiko Tapak
+                <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-emerald-100 text-emerald-800 border border-emerald-300 font-semibold shrink-0">
+                  Preventif
                 </span>
               </div>
               <p className="text-[11px] text-slate-600 leading-snug">
-                Sistem analitik kelayakan tapak pembangunan. Masukkan titik koordinat (X, Y) untuk evaluasi status Kawasan Lindung, Risiko Bencana, dan Statistik Luas (Ha).
+                Evaluasi keamanan lokasi tapak berbasis peta bahaya 30m, data dasimetrik bangunan desa, Pola Ruang RTRW, dan rujukan shelter terdekat.
               </p>
             </div>
 
             {/* Input Form Koordinat Manual */}
             <form onSubmit={handleFormSubmit} className="bg-white border border-slate-200 rounded-xl p-3 space-y-3 shadow-xs">
               <div className="text-[11px] font-bold text-slate-800 flex items-center justify-between">
-                <span>INPUT KOORDINAT TAPAK</span>
+                <span>TITIK KOORDINAT AUDIT TAPAK</span>
                 <Compass className="w-3.5 h-3.5 text-emerald-600" />
               </div>
 
@@ -976,23 +937,23 @@ const LeftSidebarComponent: React.FC<LeftSidebarProps> = ({
               <button
                 type="button"
                 onClick={onTogglePickOnMap}
-                className={`w-full py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 border shadow-xs ${
+                className={`w-full py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 border shadow-xs cursor-pointer ${
                   isPickingOnMap
                     ? 'bg-amber-100 text-amber-900 border-amber-400 animate-pulse'
                     : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-300 hover:border-emerald-400'
                 }`}
               >
                 <MapPin className={`w-4 h-4 ${isPickingOnMap ? 'text-amber-600 animate-bounce' : 'text-emerald-600'}`} />
-                <span>{isPickingOnMap ? 'Klik Lokasi di Peta... (Batal)' : 'Pilih Berdasarkan Peta'}</span>
+                <span>{isPickingOnMap ? 'Klik Lokasi di Peta... (Batal)' : 'Pilih Lokasi di Peta'}</span>
               </button>
 
               <div>
-                <label className="block text-[10px] text-slate-500 font-mono mb-1">Nama Proyek / Kegiatan Usaha</label>
+                <label className="block text-[10px] text-slate-500 font-mono mb-1">Nama Objek / Lokasi Audit</label>
                 <input
                   type="text"
                   value={investProjectName}
                   onChange={(e) => setInvestProjectName(e.target.value)}
-                  placeholder="misal: Kawasan Industri Cikarang"
+                  placeholder="misal: SDN 1 Wanayasa / Sentra Ekraf Bawang (opsional)"
                   className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-emerald-500 focus:bg-white focus:ring-1 focus:ring-emerald-500 font-sans"
                 />
               </div>
@@ -1022,7 +983,7 @@ const LeftSidebarComponent: React.FC<LeftSidebarProps> = ({
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[10px] text-slate-500 font-mono mb-1">Rencana Luas Plot (Ha)</label>
+                  <label className="block text-[10px] text-slate-500 font-mono mb-1">Luas Area Tapak (Ha)</label>
                   <input
                     type="number"
                     min="0.5"
@@ -1033,17 +994,17 @@ const LeftSidebarComponent: React.FC<LeftSidebarProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-slate-500 font-mono mb-1">Sektor Usaha</label>
+                  <label className="block text-[10px] text-slate-500 font-mono mb-1">Kategori Objek Audit</label>
                   <select
                     value={investSector}
                     onChange={(e) => setInvestSector(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-1.5 text-[11px] text-slate-800 focus:outline-none focus:border-emerald-500 focus:bg-white"
                   >
-                    <option value="Manufaktur & Kawasan Industri">Industri &amp; Pabrik</option>
-                    <option value="Perumahan & Real Estate">Perumahan &amp; Properti</option>
-                    <option value="Pariwisata & Resort / Hotel">Pariwisata &amp; Hotel</option>
-                    <option value="Energi, Pertambangan & Infrastruktur">Infrastruktur &amp; Energi</option>
-                    <option value="Pertanian, Agribisnis & Peternakan">Agribisnis &amp; Pertanian</option>
+                    <option value="Pemukiman Warga / Perumahan Desa">Pemukiman Warga / Desa</option>
+                    <option value="Sekolah, Puskesmas & Fasilitas Publik">Sekolah &amp; Puskesmas</option>
+                    <option value="Titik Pengungsian / Shelter & Posko">Shelter / Posko Evakuasi</option>
+                    <option value="Sentra UMKM, Desa Wisata & Ekonomi Kreatif">Sentra UMKM &amp; Ekraf</option>
+                    <option value="Infrastruktur Vital (Jembatan, Jalan & Utilitas)">Infrastruktur Vital</option>
                   </select>
                 </div>
               </div>
@@ -1053,56 +1014,56 @@ const LeftSidebarComponent: React.FC<LeftSidebarProps> = ({
                 className="w-full py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition-all flex items-center justify-center gap-2 shadow-sm shadow-emerald-600/30 active:scale-95 cursor-pointer"
               >
                 <Search className="w-3.5 h-3.5" />
-                <span>Analisis Kelayakan Tapak</span>
+                <span>Jalankan Audit Tapak</span>
               </button>
             </form>
 
-            {/* Quick Presets Sample Locations in Banjarnegara */}
+            {/* Quick Presets Sample Preventive Locations in Banjarnegara */}
             <div className="bg-white border border-slate-200 rounded-xl p-3 space-y-2 shadow-xs">
               <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider font-mono">
-                LOKASI CONTOH PRESET (STRATEGIS BANJARNEGARA)
+                SKENARIO CONTOH PREVENTIF (BANJARNEGARA)
               </div>
               <div className="space-y-1.5">
                 {[
                   {
-                    name: 'Kawasan Industri Bawang (Budi Daya)',
-                    lat: -7.4215,
-                    lng: 109.6350,
-                    ha: 25,
-                    sec: 'Manufaktur & Kawasan Industri',
-                    proj: 'Kawasan Industri Bawang'
-                  },
-                  {
-                    name: 'Dataran Tinggi Dieng - Batur (Kawasan Lindung)',
-                    lat: -7.2150,
-                    lng: 109.9120,
-                    ha: 15,
-                    sec: 'Pariwisata & Resort / Hotel',
-                    proj: 'Resort Agrowisata Dieng'
-                  },
-                  {
-                    name: 'Kawasan Agrowisata Wanayasa (Zona Longsor)',
+                    name: 'Audit Pemukiman & Sekolah — Wanayasa (Longsor)',
                     lat: -7.2579,
                     lng: 109.9158,
-                    ha: 10,
-                    sec: 'Pertanian & Komoditas',
-                    proj: 'Sentra Agrowisata Wanayasa'
+                    ha: 4,
+                    sec: 'Sekolah, Puskesmas & Fasilitas Publik',
+                    proj: 'Audit Sekolah & Pemukiman Wanayasa'
                   },
                   {
-                    name: 'Bantaran DAS Serayu - Sigaluh (Zona Banjir)',
+                    name: 'Proteksi Sentra Wisata — Dieng, Batur (Lindung)',
+                    lat: -7.2150,
+                    lng: 109.7890,
+                    ha: 6,
+                    sec: 'Sentra UMKM, Desa Wisata & Ekonomi Kreatif',
+                    proj: 'Audit Sentra Wisata & Gas Vulkanik Dieng'
+                  },
+                  {
+                    name: 'Audit Bantaran DAS Serayu — Sigaluh (Banjir)',
                     lat: -7.3920,
                     lng: 109.7350,
-                    ha: 12,
-                    sec: 'Energi, Pertambangan & Infrastruktur',
-                    proj: 'Sub-Stasiun Logistik Sigaluh'
+                    ha: 5,
+                    sec: 'Infrastruktur Vital (Jembatan, Jalan & Utilitas)',
+                    proj: 'Audit Jembatan & Bantaran Serayu Sigaluh'
                   },
                   {
-                    name: 'Kawasan Komersial Banjarnegara Kota',
+                    name: 'Verifikasi Tapak Shelter — Banjarnegara Kota',
                     lat: -7.3980,
                     lng: 109.6980,
+                    ha: 3,
+                    sec: 'Titik Pengungsian / Shelter & Posko',
+                    proj: 'Verifikasi Shelter & Huntara Kota Banjarnegara'
+                  },
+                  {
+                    name: 'Ketahanan Sentra UMKM & Pangan — Bawang',
+                    lat: -7.4215,
+                    lng: 109.6350,
                     ha: 8,
-                    sec: 'Perumahan & Real Estate',
-                    proj: 'Kawasan Komersial Banjarnegara Kota'
+                    sec: 'Sentra UMKM, Desa Wisata & Ekonomi Kreatif',
+                    proj: 'Audit Sentra UMKM & Pangan Bawang'
                   },
                 ].map((preset, idx) => (
                   <button

@@ -1,5 +1,5 @@
 id_kejadian,jenis_bencana,tanggal_kejadian,kabupaten_kota,kecamatan_desa,korban_jiwa,rumah_rusak,kerugian_estimasi_rp,penyebab_utama,lat,lng
-INC-2024-001,Banjir Bandang,2024-03-15,Kabupaten Bandung,Dayeuhkolot / Desa Citeureup,0,450,3500000000,Intensitas hujan ekstrem >120mm/jam dan luapan Sungai Citarum,-6.9840,107.6230
-INC-2023-012,Tanah Longsor,2023-11-21,Kabupaten Bandung Barat,Lembang / Desa Suntenjaya,2,12,850000000,Pergerakan tanah tebing akibat hujan lebat berkepanjangan,-6.8120,107.6320
-INC-2022-045,Gempa Bumi Tektonik,2022-11-21,Kabupaten Cianjur,Cugenang / Desa Gasol,602,56000,125000000000,Aktivitas Sesar Cugenang kedalaman dangkal 10 km,-6.8180,107.1250
-INC-2024-008,Angin Puting Beliung,2024-02-21,Kabupaten Bandung,Rancaekek / Desa Bintangresmi,0,120,1200000000,Fenomena microburst awan Cumulonimbus berkecepatan 65 km/jam,-6.9600,107.7600
+INC-2024-001,Banjir Luapan Sungai Serayu,2024-02-14,Kabupaten Banjarnegara,Kec. Susukan / Desa Susukan,45,8,450000000,Hujan intensitas tinggi menyebabkan debit Sungai Serayu meluap,-7.46125,109.43128
+INC-2024-002,Tanah Longsor Lereng Utara,2024-01-22,Kabupaten Banjarnegara,Kec. Wanayasa / Desa Wanaraja,18,6,320000000,Kejenuhan tanah lereng terjal akibat curah hujan harian tinggi,-7.25790,109.91580
+INC-2024-003,Banjir Bandang Hulu Sigaluh,2024-02-05,Kabupaten Banjarnegara,Kec. Sigaluh / Desa Grogol,50,5,650000000,Aliran sedimen dan kayu dari hulu sungai lereng curam,-7.38214,109.74219
+INC-2026-001,Gerakan Tanah & Retakan Lereng,2026-01-19,Kabupaten Banjarnegara,Kec. Karangkobar / Desa Ambal,32,9,520000000,Curah hujan lebat memicu rekahan tanah di area permukiman,-7.28450,109.72150

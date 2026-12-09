@@ -87,16 +87,16 @@ export const MyGeometryModal: React.FC<MyGeometryModalProps> = ({
       type: 'Polygon',
       coordinates: [
         [
-          [107.50, -6.80],
-          [107.70, -6.80],
-          [107.68, -6.98],
-          [107.48, -6.95],
-          [107.50, -6.80]
+          [109.66, -7.41],
+          [109.73, -7.41],
+          [109.73, -7.37],
+          [109.66, -7.37],
+          [109.66, -7.41]
         ]
       ]
     };
     setJsonText(JSON.stringify(sampleGeoJson, null, 2));
-    setAreaName('Area DAS Citarum Hulu (Custom AOI)');
+    setAreaName('Area DAS Serayu Tengah Banjarnegara (Custom AOI)');
     setErrorMsg(null);
   };
 
@@ -130,7 +130,7 @@ export const MyGeometryModal: React.FC<MyGeometryModalProps> = ({
               type="text"
               value={areaName}
               onChange={(e) => setAreaName(e.target.value)}
-              placeholder="Contoh: DAS Citarum Hulu / Zone A"
+              placeholder="Contoh: DAS Serayu Tengah / Desa Wanayasa"
               className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-900 focus:outline-none focus:border-emerald-500 font-mono"
             />
           </div>
@@ -149,7 +149,7 @@ export const MyGeometryModal: React.FC<MyGeometryModalProps> = ({
               rows={6}
               value={jsonText}
               onChange={(e) => setJsonText(e.target.value)}
-              placeholder='{"type": "Polygon", "coordinates": [[[107.5, -6.8], [107.7, -6.8], ...]]}'
+              placeholder='{"type": "Polygon", "coordinates": [[[109.66, -7.41], [109.73, -7.41], ...]]}'
               className="w-full bg-slate-50 border border-slate-200 rounded-lg p-3 text-emerald-800 font-mono text-[11px] focus:outline-none focus:border-emerald-500 leading-relaxed shadow-inner"
             />
           </div>
